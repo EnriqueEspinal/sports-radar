@@ -15,7 +15,7 @@ h1 a{color:var(--accent);text-decoration:none;font-style:normal}
 button,.chip{flex:none;border:0;background:var(--card);color:var(--text);font:inherit;font-size:13px;border-radius:12px;padding:6px 11px;display:flex;gap:6px;align-items:center;justify-content:center;text-decoration:none}
 .day{flex-direction:column;gap:0;min-width:56px}.on{background:var(--accent);color:#04201c;font-weight:700}
 .day i{font-style:normal;font-size:9px;height:12px;color:var(--hot)}.day.on i{color:#04201c}
-img{object-fit:contain;flex:none}.lg{width:34px;height:34px;border-radius:9px;background:#fff;padding:3px;display:grid;place-items:center;font-size:20px;flex:none}.chip .lg{width:20px;height:20px;font-size:13px;padding:1px;border-radius:5px}.lg img{width:100%;height:100%}
+img{object-fit:contain;flex:none}.lg{width:34px;height:34px;border-radius:9px;background:#8b95a8;padding:3px;display:grid;place-items:center;font-size:20px;flex:none}.chip .lg{width:20px;height:20px;font-size:13px;padding:1px;border-radius:5px}.lg img{width:100%;height:100%}
 .block{background:var(--card);border-radius:18px;margin:12px 0;overflow:hidden}
 .lh{display:flex;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.lh div{flex:1}.sub{color:var(--muted);font-size:12px}
 .g{display:grid;grid-template-columns:56px 1fr 46px;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);border-left:3px solid transparent}
@@ -23,6 +23,7 @@ img{object-fit:contain;flex:none}.lg{width:34px;height:34px;border-radius:9px;ba
 .time{text-align:center;color:var(--muted);font-size:12px}.tm{display:flex;gap:7px;align-items:center;padding:2px 0;font-weight:600}
 .tm img,.ph{width:22px;height:22px}.ph{display:grid;place-items:center;border-radius:50%;background:var(--line);font-size:10px;flex:none}
 .rk{color:var(--muted);font-weight:500;font-size:12px}.up{color:#4ade80;font-size:11px}.dn{color:var(--hot);font-size:11px}
+.pts{margin-left:auto;font-size:16px}.lost{opacity:.55}
 .why{grid-column:2/4;color:var(--muted);font-size:12px}
 .sc{text-align:center;font-weight:800;font-size:19px}.sc span{display:block;font-size:8.5px;letter-spacing:.05em}
 .hot .sc{color:var(--hot)}.warm .sc{color:var(--warm)}
@@ -47,9 +48,10 @@ const date=(d,o)=>new Date(d+"T12:00").toLocaleDateString("en-US",o);
 const addDays=n=>{const d=new Date(D.today+"T12:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("en-CA")};
 const clock=t=>{if(!t)return"TBD";const[h,m]=t.split(":");return`${h%12||12}:${m}<br>${h<12?"AM":"PM"}`};
 let D,day=null,pick="All",all=false;
-const team=t=>`<div class="tm">${img(t.logo)||`<span class="ph">${esc(t.n[0])}</span>`}<span>${t.rank?`<span class="rk">#${t.rank}</span> `:""}${esc(t.n)}${move(t.move)}</span></div>`;
+const team=(t,pts,lost)=>`<div class="tm ${lost?"lost":""}">${img(t.logo)||`<span class="ph">${esc(t.n[0])}</span>`}<span>${t.rank?`<span class="rk">#${t.rank}</span>${move(t.move)} `:""}${esc(t.n)}</span>${pts!=null?`<b class="pts">${esc(pts)}</b>`:""}</div>`;
 const level=s=>s>=75?["hot","MUST"]:s>=55?["warm","WATCH"]:["",""];
-const row=(g,showDay)=>{const[c,w]=level(g.s),a=g.vs?g.h:g.a,b=g.vs?g.a:g.h;return`<div class="g ${c}"><div class="time">${showDay?date(g.d,{weekday:"short",day:"numeric"})+"<br>":""}${g.st==="live"?'<b class="dn">LIVE</b>':g.st==="final"?"Final":clock(g.time)}</div><div>${team(a)}${team(b)}</div><div class="sc">${g.s}<span>${w}</span></div>${g.why?`<div class="why">${esc(g.why)}</div>`:""}</div>`};
+const row=(g,showDay)=>{const[c,w]=level(g.s),a=g.vs?g.h:g.a,b=g.vs?g.a:g.h;
+ const on=g.st!=="upcoming",[hs,as]=on&&g.sc||[],pa=g.vs?hs:as,pb=g.vs?as:hs,done=g.st==="final"&&pa!=null;return`<div class="g ${c}"><div class="time">${showDay?date(g.d,{weekday:"short",day:"numeric"})+"<br>":""}${g.st==="live"?'<b class="dn">LIVE</b>':g.st==="final"?"Final":clock(g.time)}</div><div>${team(a,pa,done&&+pa<+pb)}${team(b,pb,done&&+pb<+pa)}</div><div class="sc">${g.s}<span>${w}</span></div>${g.why?`<div class="why">${esc(g.why)}</div>`:""}</div>`};
 const block=(l,body)=>`<div class="block"><a class="lh" href="#l/${encodeURIComponent(l)}">${lg(l)}<div><b>${esc(l)}</b><div class="sub">${info(l)[1]}</div></div><span class="sub">›</span></a>${body}</div>`;
 const golfCard=e=>`<div class="g ${level(e.s)[0]}"><div class="time">${e.start?date(e.start,{month:"short",day:"numeric"}):"Now"}</div><div><b>${esc(e.name)}</b><div class="sub">${esc([e.tag,e.status].filter(Boolean).join(" · "))}</div></div><div class="sc">${e.s}<span>${level(e.s)[1]}</span></div>${(e.rows||[]).map(r=>`<div class="why">${esc(r[0])}  ${esc(r[1])} <b>${esc(r[2])}</b>${move(r[3])}</div>`).join("")}</div>`;
 
@@ -58,16 +60,15 @@ function games(){
  const inDate=D.games.filter(g=>dates.includes(g.d));
  const names=[...new Set(inDate.map(g=>g.l))];
  if(!names.includes(pick))pick="All";
- const strip=[`<button class="day ${day===null?"on":""}" data-day="">NEXT<br>7 DAYS<i></i></button>`,...Array.from({length:15},(_,i)=>{const d=addDays(i),n=D.games.filter(g=>g.d===d&&g.s>=75).length;return`<button class="day ${d===day?"on":""}" data-day="${d}">${i?date(d,{weekday:"short"}).toUpperCase():"TODAY"}<br>${date(d,{month:"short",day:"numeric"})}<i>${n?"● "+n:""}</i></button>`})];
+ const strip=[`<button class="day ${day===null?"on":""}" data-day="">NEXT<br>7 DAYS<i></i></button>`,...Array.from({length:16},(_,j)=>{const i=j-1,d=addDays(i),n=D.games.filter(g=>g.d===d&&g.s>=75).length;return`<button class="day ${d===day?"on":""}" data-day="${d}">${i===0?"TODAY":date(d,{weekday:"short"}).toUpperCase()}<br>${date(d,{month:"short",day:"numeric"})}<i>${n?"● "+n:""}</i></button>`})];
  const chips=["All",...names].map(l=>`<button class="${l===pick?"on":""}" data-pick="${esc(l)}">${l==="All"?"":lg(l)}${esc(l)}</button>`);
- let list=inDate.filter(g=>pick==="All"||g.l===pick),hidden=0;
- if(pick==="All"&&!all){const n=list.length;list=list.filter(g=>g.s>=55||g.small);hidden=n-list.length}
+ let list=inDate.filter(g=>pick==="All"||g.l===pick);
  list.sort((a,b)=>b.s-a.s||a.d.localeCompare(b.d)||a.time.localeCompare(b.time));
  const top=pick==="All"&&list[0]?.s>=75?`<div class="block top"><b>TOP OF THE RADAR · ${esc(list[0].l)}</b>${row(list[0],day===null)}</div>`:"";
  // leagues are ordered by their most important game
  const body=[...new Set(list.map(g=>g.l))].map(l=>block(l,list.filter(g=>g.l===l).map(g=>row(g,day===null)).join(""))).join("");
  return[`<div class="strip">${strip.join("")}</div><div class="strip">${chips.join("")}</div>`,
-  top+(body||'<p class="sub">No big games on this date.</p>')+(hidden||all&&pick==="All"?`<button class="more" data-all>${all?"Show top games only":`Show ${hidden} lower-stakes games`}</button>`:"")];
+  top+(body||'<p class="sub">No games on this date.</p>')];
 }
 function leagues(){
  return["",Object.keys(L).map(l=>{const n=l==="Golf"?D.golf.length:D.games.filter(g=>g.l===l).length;return block(l,`<div class="why" style="padding:6px 12px">${n?n+(l==="Golf"?" tournaments":" games")+" in the next 2 weeks":"Nothing scheduled in the next 2 weeks"}</div>`)}).join("")];
@@ -78,7 +79,7 @@ function league(l){
  if(t){const poll=t.kind==="poll",pts=t.kind==="points";
   table=Object.entries(t.groups).map(([name,rows])=>`<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${poll?"":`<th>GP</th><th>W</th><th>${pts?"PTS":"L"}</th>`}</tr>${rows.map(r=>{const z=t.zones.findIndex(z=>r[0]>=z[0]&&r[0]<=z[1]);return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}</span></div></td>${poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`).join("")+
   `<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`}
- const next=D.games.filter(g=>g.l===l&&g.st!=="final").sort((a,b)=>b.s-a.s).slice(0,5);
+ const next=D.games.filter(g=>g.l===l&&g.st!=="final"&&g.d>=D.today).sort((a,b)=>b.s-a.s).slice(0,5);
  return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+table];
 }
 function draw(){
@@ -94,6 +95,21 @@ function draw(){
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if("day"in b.dataset)day=b.dataset.day||null;else if("pick"in b.dataset)pick=b.dataset.pick;else if("all"in b.dataset)all=!all;draw()});
 addEventListener("hashchange",()=>{draw();scrollTo(0,0)});
-async function load(){try{const d=await(await fetch("upcoming.json?t="+Date.now())).json();if(!D)day=d.today;D=d;draw()}catch(e){if(!D)$("main").textContent="Couldn’t load. Try again shortly."}}
+const ESPN={"NFL":"football/nfl","College Football":"football/college-football?groups=80&","NBA":"basketball/nba","College Basketball":"basketball/mens-college-basketball?groups=50&","MLB":"baseball/mlb","NHL":"hockey/nhl","MLS":"soccer/usa.1","Premier League":"soccer/eng.1","Champions League":"soccer/uefa.champions"};
+async function live(){
+ if(!D||document.hidden)return;
+ const now=D.games.filter(g=>g.d===D.today&&g.st!=="final"&&ESPN[g.l]);
+ for(const l of new Set(now.map(g=>g.l))){try{
+  const p=ESPN[l],url="https://site.api.espn.com/apis/site/v2/sports/"+(p.includes("?")?p.replace("?","/scoreboard?"):p+"/scoreboard?")+"dates="+D.today.replaceAll("-","");
+  for(const ev of (await(await fetch(url)).json()).events||[]){
+   const c=ev.competitions[0].competitors,h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away"),s=ev.status.type.state;
+   const g=now.find(g=>g.l===l&&g.h.n===h.team.displayName&&g.a.n===a.team.displayName);
+   if(g&&s!=="pre"){g.st=s==="in"?"live":"final";g.sc=[h.score,a.score]}
+  }
+ }catch(e){}}
+ draw();
+}
+setInterval(live,60000);
+async function load(){try{const d=await(await fetch("upcoming.json?t="+Date.now())).json();if(!D)day=d.today;D=d;draw();live()}catch(e){if(!D)$("main").textContent="Couldn’t load. Try again shortly."}}
 load();setInterval(load,300000);
 </script></body></html>
