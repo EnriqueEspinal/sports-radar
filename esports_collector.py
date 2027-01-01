@@ -72,6 +72,7 @@ def fetch_matches(path, kind):
 
 
 def ensure_columns(cursor):
+    cursor.execute("CREATE TABLE IF NOT EXISTS team_logos (league TEXT, team TEXT, logo TEXT, abbr TEXT, PRIMARY KEY (league, team))")
     try:
         cursor.execute("ALTER TABLE upcoming_events ADD COLUMN event_stage TEXT")
     except sqlite3.OperationalError:
@@ -123,6 +124,11 @@ def save_match(cursor, label, match, window_end, skipped=None):
     if teams[0] == "TBD" and teams[1] == "TBD":       # nobody qualified yet: nothing to show
         cursor.execute("DELETE FROM upcoming_events WHERE event_id = ?", (event_id,))
         return 0
+    for o in match.get("opponents") or []:
+        info = o.get("opponent") or {}
+        if info.get("image_url"):
+            cursor.execute("INSERT OR REPLACE INTO team_logos VALUES (?,?,?,?)",
+                           (label, info.get("name"), info["image_url"], info.get("acronym")))
     league = match.get("league") or {}
     cursor.execute(
         """
