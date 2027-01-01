@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coming up · Sports Radar</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f5;--card:#fff;--muted:#657080}
+@media (prefers-color-scheme:dark){:root{--bg:#090d14;--card:#141a24;--muted:#93a0b3}}
+body{margin:0 auto;max-width:560px;padding:16px;background:var(--bg);color:CanvasText;font:15px/1.4 -apple-system,system-ui,sans-serif}
+a{color:#0e9f8e}select{font-size:16px;margin:0 6px 6px 0}h2{font-size:16px;margin:20px 0 8px}
+.g{display:flex;gap:12px;background:var(--card);border-radius:14px;padding:11px;margin-bottom:7px}
+.s{font-weight:700;font-size:18px;min-width:30px;color:var(--muted)}.warm{color:#d98a1f}.hot{color:#e5484d}
+.sub{font-size:12.5px;color:var(--muted)}.up{color:#16a34a}.dn{color:#e5484d}
+</style></head><body>
+<a href="./">← Today</a><h1>Coming up</h1>
+<select id="days"><option value="3">Next 3 days</option><option value="7" selected>Next week</option><option value="14">Next 2 weeks</option></select>
+<select id="league"></select>
+<select id="min"><option value="55">Worth watching (55+)</option><option value="75">Must-watch (75+)</option><option value="0">Everything</option></select>
+<div id="list">Loading…</div>
+<p class="sub">Scores run 0–100 across all leagues. Later games are rated on today’s standings, so they can change. Arrows show rank movement over up to a week.</p>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const team=t=>(t.rank?`#${t.rank} `:"")+esc(t.n)+(t.move>0?` <span class="up">▲${t.move}</span>`:t.move<0?` <span class="dn">▼${-t.move}</span>`:"");
+const clock=t=>{if(!t)return"";const[h,m]=t.split(":");return`${h%12||12}:${m} ${h<12?"AM":"PM"} CT`};
+const day=d=>new Date(d+"T12:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+let D;
+function draw(){
+  const end=new Date(D.today+"T12:00");end.setDate(end.getDate()+ +$("days").value);
+  const games=D.games.filter(g=>new Date(g.d+"T12:00")<=end&&g.s>=+$("min").value&&(!$("league").value||g.l===$("league").value))
+    .sort((a,b)=>a.d.localeCompare(b.d)||b.s-a.s);
+  let last="";
+  $("list").innerHTML=games.map(g=>{
+    const head=g.d!==last?`<h2>${day(last=g.d)}</h2>`:"";
+    const title=g.event?`⛳ ${esc(g.event)}`:g.vs?`${team(g.h)} vs ${team(g.a)}`:`${team(g.a)} @ ${team(g.h)}`;
+    const groups=g.event?"":[...new Set([g.a.group,g.h.group].filter(Boolean))].join(" / ");
+    return head+`<div class="g"><div class="s ${g.s>=75?"hot":g.s>=55?"warm":""}">${g.s}</div><div><b>${title}</b><div class="sub">${esc(g.why)}</div><div class="sub">${esc([g.l,clock(g.time),groups].filter(Boolean).join(" · "))}</div></div></div>`;
+  }).join("")||"<p>Nothing matches. Try more days or “Everything”.</p>";
+}
+fetch("upcoming.json?t="+Date.now()).then(r=>r.json()).then(d=>{D=d;
+  $("league").innerHTML=`<option value="">All leagues</option>`+[...new Set(d.games.map(g=>g.l))].sort().map(l=>`<option>${esc(l)}</option>`).join("");
+  ["days","league","min"].forEach(i=>$(i).onchange=draw);draw();
+}).catch(()=>$("list").textContent="Couldn’t load. Try again shortly.");
+</script></body></html>
