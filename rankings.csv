@@ -1,0 +1,65 @@
+# Team-strength rankings used by the tournament scoring in importance.py.
+# Columns: ranking,team,rank      (ranking is FIFA or WBSC)
+# Names don't have to match ESPN exactly (accents and common spellings are
+# handled), but if importance.py prints "No ranking match for: [...]", fix
+# those names here. Teams missing from a list count as unranked (no strength).
+#
+# FIFA: men's top 50, official ranking of 25 November 2026. Refresh it a few
+#       times a year (and before the Gold Cup) from fifa.com or any ranking site.
+#       Adding rows past 50 gives more detail for smaller teams.
+# WBSC: left empty on purpose. Paste the men's baseball ranking from
+#       https://www.wbsc.org/en/rankings before the next World Baseball Classic,
+#       e.g.  WBSC,Japan,1
+# Club tournaments (Concacaf Champions Cup) have no list yet. To add one, put rows
+# under a name like CLUB and set "ranking": "CLUB" for CCC in TOURNAMENT_RULES.
+ranking,team,rank
+FIFA,Spain,1
+FIFA,Argentina,2
+FIFA,France,3
+FIFA,England,4
+FIFA,Portugal,5
+FIFA,Brazil,6
+FIFA,Morocco,7
+FIFA,Belgium,8
+FIFA,Netherlands,9
+FIFA,Colombia,10
+FIFA,Germany,11
+FIFA,Switzerland,12
+FIFA,Mexico,13
+FIFA,Italy,14
+FIFA,Croatia,15
+FIFA,United States,16
+FIFA,Japan,17
+FIFA,Senegal,18
+FIFA,Norway,19
+FIFA,Uruguay,20
+FIFA,Denmark,21
+FIFA,Austria,22
+FIFA,Iran,23
+FIFA,Ecuador,24
+FIFA,Canada,25
+FIFA,Egypt,26
+FIFA,Australia,27
+FIFA,Ivory Coast,28
+FIFA,Nigeria,29
+FIFA,South Korea,30
+FIFA,Paraguay,31
+FIFA,Algeria,32
+FIFA,Türkiye,33
+FIFA,Sweden,34
+FIFA,Russia,35
+FIFA,Ukraine,36
+FIFA,Hungary,37
+FIFA,Poland,38
+FIFA,DR Congo,39
+FIFA,Greece,40
+FIFA,Wales,41
+FIFA,Cameroon,42
+FIFA,Mali,43
+FIFA,Scotland,44
+FIFA,Panama,45
+FIFA,Serbia,46
+FIFA,Slovakia,47
+FIFA,South Africa,48
+FIFA,Slovenia,49
+FIFA,Venezuela,50
