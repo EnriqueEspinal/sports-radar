@@ -37,6 +37,7 @@ ENABLED = ["NFL", "NBA", "MLB", "NHL", "MLS", "EPL", "UCL", "NCAAF", "NCAAB",
 
 def ensure_columns(cursor):
     """Add the event_stage column (round name) if the table doesn't have it yet."""
+    cursor.execute("CREATE TABLE IF NOT EXISTS team_logos (league TEXT, team TEXT, logo TEXT, abbr TEXT, PRIMARY KEY (league, team))")
     try:
         cursor.execute("ALTER TABLE upcoming_events ADD COLUMN event_stage TEXT")
     except sqlite3.OperationalError:
@@ -106,6 +107,10 @@ def collect_league(cursor, key, today, end):
         home = away = "Unknown"
         for team in competition.get("competitors") or []:
             name = (team.get("team") or {}).get("displayName") or "Unknown"
+            info = team.get("team") or {}
+            if info.get("logo"):
+                cursor.execute("INSERT OR REPLACE INTO team_logos VALUES (?,?,?,?)",
+                               (label, name, info["logo"], info.get("abbreviation")))
             if team.get("homeAway") == "home":
                 home = name
             elif team.get("homeAway") == "away":
