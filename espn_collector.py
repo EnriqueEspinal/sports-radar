@@ -36,6 +36,8 @@ ENABLED = ["NFL", "NBA", "MLB", "NHL", "MLS", "EPL", "UCL", "NCAAF", "NCAAB",
 
 
 def ensure_columns(cursor):
+    cursor.execute("CREATE TABLE IF NOT EXISTS game_scores (league TEXT, day TEXT, home TEXT, away TEXT, hs TEXT, aws TEXT, state TEXT, PRIMARY KEY (league, day, home, away))")
+    cursor.execute("CREATE TABLE IF NOT EXISTS full_fetch (id INTEGER PRIMARY KEY, at REAL)")
     """Add the event_stage column (round name) if the table doesn't have it yet."""
     cursor.execute("CREATE TABLE IF NOT EXISTS team_logos (league TEXT, team TEXT, logo TEXT, abbr TEXT, PRIMARY KEY (league, team))")
     try:
@@ -121,6 +123,10 @@ def collect_league(cursor, key, today, end):
                 away = name
 
         status = ((event.get("status") or {}).get("type") or {}).get("description")
+        state = ((event.get("status") or {}).get("type") or {}).get("state")
+        points = {c.get("homeAway"): c.get("score") for c in competition.get("competitors") or []}
+        cursor.execute("INSERT OR REPLACE INTO game_scores VALUES (?,?,?,?,?,?,?)",
+                       (label, local_dt.strftime("%Y-%m-%d"), home, away, points.get("home"), points.get("away"), state))
         season = (event.get("season") or {}).get("year")
 
         cursor.execute(
@@ -184,6 +190,16 @@ def main():
     ensure_columns(cursor)
     connection.commit()
     total = 0
+
+    # Fetching two weeks is slow, so do it every 3 hours. In between, only yesterday and today (results).
+    last = cursor.execute("SELECT at FROM full_fetch WHERE id = 1").fetchone()
+    full = not last or time.time() - last[0] > 3 * 3600
+    if full:
+        cursor.execute("INSERT OR REPLACE INTO full_fetch VALUES (1, ?)", (time.time(),))
+    else:
+        end = today
+    today -= timedelta(days=1)          # late games finish after midnight
+    connection.commit()
 
     for key in ENABLED:
         try:
