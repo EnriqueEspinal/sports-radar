@@ -87,6 +87,10 @@ def collect_league(cursor, key, today, end):
         if not response.ok:
             print(f"{day}: HTTP {response.status_code}", response.text[:150])
         else:
+            for info in response.json().get("leagues") or []:
+                if info.get("logos"):      # league logo, saved with a blank team name
+                    cursor.execute("INSERT OR REPLACE INTO team_logos VALUES (?,?,?,?)",
+                                   (label, "", info["logos"][-1 if "dark" in str(info["logos"][-1].get("rel")) else 0]["href"], ""))
             for event in response.json().get("events", []):
                 if event.get("id"):
                     events[event["id"]] = event  # dedupes across days
