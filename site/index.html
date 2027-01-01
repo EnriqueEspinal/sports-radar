@@ -1,103 +1,72 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Sports Radar">
 <title>Sports Radar</title>
-<meta name="claude:search" content="Phone-friendly sports radar widget showing only today’s games ranked by importance, with tabs for big leagues, smaller leagues such as esports and volleyball, and golf leaderboards. Reads live data from a home server and falls back to sample data. Also called a sports dashboard.">
 <style>
-:root{--bg:#eef1f5;--card:#fff;--text:#101820;--muted:#657080;--line:#e2e6ec;--chip:#e6eaf1;--accent:#0e9f8e;--hot:#ef5a4a;--warm:#f2a23a;--cool:#9aa6b6;--up:#16a34a;--dn:#e5484d;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090d14;--card:#141a24;--text:#e9edf4;--muted:#93a0b3;--line:#232c3a;--chip:#212a38;--accent:#2dd4bf;--up:#4ade80;--dn:#f87171}}
-:root[data-theme="dark"]{--bg:#090d14;--card:#141a24;--text:#e9edf4;--muted:#93a0b3;--line:#232c3a;--chip:#212a38;--accent:#2dd4bf;--up:#4ade80;--dn:#f87171}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{color-scheme:light dark;--bg:#eef1f5;--card:#fff;--text:#101820;--muted:#657080;--chip:#e0e5ee;--accent:#0b8577}
+@media (prefers-color-scheme:dark){:root{--bg:#090d14;--card:#141a24;--text:#e9edf4;--muted:#93a0b3;--chip:#212a38;--accent:#2dd4bf}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"SF Pro Rounded",system-ui,"Segoe UI",sans-serif}
-.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
-.top small{color:var(--muted)}h1{margin:2px 0 0;font-size:26px;letter-spacing:-.3px}
-.pill{background:var(--chip);color:var(--muted);border-radius:99px;padding:4px 10px;font-size:12px;border:0;font-family:inherit}
-.pill.warn{background:var(--warm);color:#2a1b00}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.tile{background:var(--card);border-radius:18px;padding:12px}.tile b{font-size:24px;display:block}.tile span{font-size:12.5px;color:var(--muted)}
-.widget{background:var(--card);border-radius:24px;padding:14px;box-shadow:0 6px 22px rgba(15,27,45,.12)}
-.wh{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}.wh span:last-child{color:var(--muted);font-weight:500}
-.wr{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
-.wt{font-weight:600;font-size:14px}.ws{font-size:12px;color:var(--muted)}
-.tabs{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 4px;padding:0 16px 4px}
-.tabs button{flex:none;border:0;background:var(--chip);color:var(--text);padding:8px 14px;border-radius:99px;font:inherit;font-size:14px}
-.tabs button.on{background:var(--accent);color:#fff;font-weight:600}
-h2{font-size:17px;margin:18px 0 8px}h2 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
-.card{background:var(--card);border-radius:18px;padding:12px;margin-bottom:8px}.card.done{opacity:.55}
-.row{display:flex;gap:12px;align-items:center}.mid{flex:1;min-width:0}
-.t{font-weight:650}.sub{font-size:13px;color:var(--muted)}
-.end{text-align:right;font-size:12.5px;color:var(--muted);white-space:nowrap}.end b{display:block;color:var(--text);font-size:14px}
-.end b.live{color:var(--hot)}
-.ring{--c:var(--cool);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--chip) 0)}
-.ring.hot{--c:var(--hot)}.ring.warm{--c:var(--warm)}
-.ring span{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:14px}
-.ring.sm{width:34px;height:34px}.ring.sm span{width:27px;height:27px;font-size:11px}
-.board{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
-.br{display:flex;gap:10px;padding:3px 0}.pos{width:30px;color:var(--muted)}.nm{flex:1}.tp{width:32px;text-align:right;font-variant-numeric:tabular-nums}
-.br i{width:36px;text-align:right;font-style:normal;color:var(--muted)}.br i.up{color:var(--up)}.br i.dn{color:var(--dn)}
-.note{margin-top:6px;font-size:12.5px;color:var(--muted)}.foot{margin-top:18px;font-size:12.5px;color:var(--muted)}
-.empty{background:var(--card);border-radius:18px;padding:18px;color:var(--muted);text-align:center}
-.more{display:block;width:100%;border:0;background:none;color:var(--accent);font:inherit;padding:6px}
-</style>
-</head>
-<body>
-<div class="wrap">
-<div class="top"><div><small id="date"></small><h1>Sports Radar</h1></div><button class="pill" id="stamp"></button></div>
-<p><a href="upcoming.html" style="color:var(--accent);font-weight:600">Coming up: next 2 weeks →</a></p>
-<div class="tiles" id="tiles"></div>
-<div class="widget" id="widget"></div>
-<div class="tabs" id="tabs"></div>
-<div id="list"></div>
-<p class="foot" id="foot"></p>
-</div>
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:900px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:baseline}h1{margin:0;font-size:24px}
+.sub{color:var(--muted);font-size:12.5px}
+nav{display:flex;gap:7px;overflow-x:auto;padding:8px 0}
+button{flex:none;border:0;border-radius:99px;padding:8px 14px;background:var(--chip);color:var(--text);font:inherit;font-size:14px}
+button.on{background:var(--accent);color:var(--card);font-weight:700}
+.bar{position:sticky;top:env(safe-area-inset-top);background:var(--bg);z-index:2}
+h2{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
+.card{background:var(--card);border-radius:16px;padding:11px 12px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-bottom:6px}
+.body{display:flex;gap:10px;align-items:center}.teams{flex:1;min-width:0}
+.tm{display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:600}
+.tm img,.ph{width:26px;height:26px;object-fit:contain;flex:none}.ph{border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:11px}
+.rk{color:var(--muted);font-weight:500;font-size:12.5px}.up{color:#16a34a;font-size:11.5px}.dn{color:#e5484d;font-size:11.5px}
+.s{width:42px;height:42px;border-radius:12px;border:2.5px solid var(--muted);display:grid;place-items:center;font-weight:800;flex:none}
+.warm{border-color:#f2a23a}.hot{border-color:#ef5a4a;background:#ef5a4a22}
+.why{color:var(--muted);font-size:12.5px;margin-top:6px}.live{color:#ef5a4a;font-weight:700}
+.row{display:flex;gap:8px;font-size:14px;padding:3px 0}.row span:nth-child(2){flex:1}
+.more{display:block;margin:12px auto}
+</style></head><body><main>
+<header><h1>Sports Radar</h1><span class="sub" id="upd"></span></header>
+<div class="bar"><nav id="range"></nav><nav id="tabs"></nav></div>
+<div id="list">Loading…</div>
+<p class="sub">Importance is 0–100 across every sport: red 75+ must-watch, orange 55+ worth watching. #rank is the team’s place in its table or poll; arrows show movement over up to a week. Times are Central.</p>
+</main>
 <script>
-const SAMPLE={updated:"",hidden:0,games:[
-{l:"Premier League",t:"big",h:"Aston Villa",a:"Manchester City",time:"11:30 AM",s:90,r:"Both teams in Champions League position, direct rivals",st:"upcoming"},
-{l:"NFL",t:"big",h:"Pittsburgh Steelers",a:"Houston Texans",time:"3:30 PM",s:90,r:"AFC Wild Card Round",st:"upcoming"},
-{l:"Rocket League",t:"small",vs:1,h:"Vitality",a:"G2 Stride",time:"5:00 PM",s:98,r:"RLCS World Championship, Semifinal, best of 7",st:"upcoming"},
-{l:"Valorant",t:"small",vs:1,h:"NRG",a:"LEVIATAN",time:"4:00 PM",s:57,r:"VCT Americas, group stage, best of 3",st:"upcoming"}],
-golf:[{name:"Masters Tournament",s:95,tag:"Major",status:"Round 3 today, standings entering the day",rows:[["1","Player A","-9",2],["T2","Player B","-8",5],["T2","Player C","-8",0]],note:""}]};
-const $=s=>document.querySelector(s),tone=s=>s>=75?"hot":s>=55?"warm":"cool";
-const ring=(s,sm)=>`<div class="ring ${tone(s)}${sm?" sm":""}" style="--p:${s}"><span>${s}</span></div>`;
-const names=g=>g.vs?`${g.h} vs ${g.a}`:`${g.a} @ ${g.h}`;
-const when=g=>g.st==="live"?`<b class="live">Live</b>`:g.st==="final"?`<b>Final</b>`:`<b>${g.time}</b>`;
-const card=g=>`<div class="card row${g.st==="final"?" done":""}">${ring(g.s)}<div class="mid"><div class="t">${names(g)}</div><div class="sub">${g.r||""}</div></div><div class="end">${when(g)}${g.l}</div></div>`;
-const arrow=m=>m>0?`<i class="up">▲${m}</i>`:m<0?`<i class="dn">▼${-m}</i>`:m===0?`<i>–</i>`:`<i></i>`;
-const golf=e=>`<div class="card"><div class="row">${ring(e.s)}<div class="mid"><div class="t">⛳ ${e.name}</div><div class="sub">${[e.tag,e.status].filter(Boolean).join(", ")}</div></div></div>${e.rows.length?`<div class="board">${e.rows.map(r=>`<div class="br"><span class="pos">${r[0]}</span><span class="nm">${r[1]}</span><span class="tp">${r[2]}</span>${arrow(r[3])}</div>`).join("")}</div>`:""}${e.note?`<div class="note">${e.note}</div>`:""}</div>`;
-const sec=(a,b,h)=>`<h2>${a}<small>${b}</small></h2>${h}`;
-let D=SAMPLE,tab="all",sample=true,all=false;
-async function load(){
-  try{const r=await fetch((all?"today-all.json":"today.json")+"?t="+Date.now());if(!r.ok)throw 0;D=await r.json();sample=false}
-  catch(e){D=SAMPLE;sample=true}
-  draw();
-}
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D,days=0,tab="All",all=false;
+const move=m=>m>0?` <span class="up">▲${m}</span>`:m<0?` <span class="dn">▼${-m}</span>`:"";
+const logo=t=>/^https:/.test(t.logo)?`<img src="${esc(t.logo)}" alt="" loading="lazy">`:`<span class="ph">${esc(t.n[0])}</span>`;
+const team=t=>`<div class="tm">${logo(t)}<span>${t.rank?`<span class="rk">#${t.rank}</span> `:""}${esc(t.n)}${move(t.move)}</span></div>`;
+const badge=s=>`<div class="s ${s>=75?"hot":s>=55?"warm":""}">${s}</div>`;
+const clock=t=>{if(!t)return"TBD";const[h,m]=t.split(":");return`${h%12||12}:${m} ${h<12?"AM":"PM"}`};
+const day=d=>new Date(d+"T12:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+const game=g=>{const groups=[...new Set([g.a.group,g.h.group].filter(Boolean))].join(" / ");
+ return`<div class="card"><div class="meta"><span>${esc([g.l,groups].filter(Boolean).join(" · "))}</span><span>${g.st==="live"?'<span class="live">● Live</span>':g.st==="final"?"Final":clock(g.time)}</span></div><div class="body"><div class="teams">${team(g.vs?g.h:g.a)}${team(g.vs?g.a:g.h)}</div>${badge(g.s)}</div>${g.why?`<div class="why">${esc(g.why)}</div>`:""}</div>`};
+const golf=e=>`<div class="card"><div class="meta"><span>${esc(e.tag)}</span><span>${esc(e.status||"Starts "+day(e.start))}</span></div><div class="body"><div class="teams"><b>⛳ ${esc(e.name)}</b></div>${badge(e.s)}</div>${e.rows.map(r=>`<div class="row"><span class="rk">${esc(r[0])}</span><span>${esc(r[1])}${move(r[3])}</span><b>${esc(r[2])}</b></div>`).join("")}${e.note?`<div class="why">${esc(e.note)}</div>`:""}</div>`;
+const sec=(title,cards)=>cards.length?`<h2>${title}</h2><div class="grid">${cards.join("")}</div>`:"";
+function chips(id,items,current,pick){$(id).innerHTML=items.map(([v,l])=>`<button data-v="${esc(v)}" class="${v==current?"on":""}">${esc(l)}</button>`).join("");
+ $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{pick(b.dataset.v);draw()})}
 function draw(){
-  $("#date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  const st=$("#stamp");st.className="pill"+(sample?" warn":"");st.textContent=sample?"Sample data":`Updated ${D.updated}`;
-  const sorted=[...D.games].sort((x,y)=>y.s-x.s),live=sorted.filter(g=>g.st!=="final");
-  const must=D.games.filter(g=>g.s>=75).length+D.golf.filter(e=>e.s>=75).length;
-  const leagues=new Set(D.games.map(g=>g.l)).size+(D.golf.length?1:0);
-  $("#tiles").innerHTML=[[D.games.length+D.golf.length,"games and events today"],[must,"must-watch"],[leagues,"leagues in play"]].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join("");
-  const top=(live.length?live:sorted).slice(0,3);
-  $("#widget").innerHTML=`<div class="wh"><span>Top 3 right now</span><span>Today</span></div>`+(top.length?top.map(g=>`<div class="wr">${ring(g.s,1)}<div><div class="wt">${names(g)}</div><div class="ws">${g.l}, ${g.st==="live"?"live now":g.time}</div></div></div>`).join(""):`<div class="ws">Nothing scheduled yet.</div>`);
-  $("#tabs").innerHTML=[["all","All"],["big","Big leagues"],["small","Smaller leagues"],["golf","Golf"]].map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?"on":""}">${t[1]}</button>`).join("");
-  const big=sorted.filter(g=>g.t==="big"),small=sorted.filter(g=>g.t==="small"),p=[];
-  const hid=D.hidden>0?`<button class="more" data-more="1">${all?"Hide":`Show ${D.hidden} more`} minor game${D.hidden>1?"s":""}</button>`:"";
-  if(tab==="all"||tab==="big")p.push(sec("Big leagues","the best games today",big.length?big.map(card).join("")+hid:`<div class="empty">No important big-league games today.</div>`+hid));
-  if(tab==="all"||tab==="small")p.push(sec("Smaller leagues","every match today, best first",small.length?small.map(card).join(""):`<div class="empty">No esports or volleyball matches today.</div>`));
-  if(tab==="all"||tab==="golf")p.push(sec("Golf","tournaments in progress",D.golf.length?D.golf.map(golf).join(""):`<div class="empty">No golf tournament in progress today.</div>`));
-  $("#list").innerHTML=p.join("");
-  $("#foot").textContent=sample?"Showing made-up sample games because this page can’t reach your radar. Check your connection and try again shortly.":"Only today’s games. The big-league list matches your 9 AM alert; smaller leagues show every match.";
+ const end=new Date(D.today+"T12:00");end.setDate(end.getDate()+days);
+ const inRange=D.games.filter(g=>new Date(g.d+"T12:00")<=end);
+ const leagues=[...new Set(inRange.map(g=>g.l))].sort();
+ const tabs=["All",...leagues,...(D.golf.length?["Golf"]:[])];
+ if(!tabs.includes(tab))tab="All";
+ chips("range",[[0,"Today"],[2,"3 days"],[6,"Week"],[14,"2 weeks"]],days,v=>days=+v);
+ chips("tabs",tabs.map(t=>[t,t]),tab,v=>tab=v);
+ let games=inRange.filter(g=>tab==="All"||g.l===tab),hidden=0;
+ if(tab==="All"&&!all){const n=games.length;games=games.filter(g=>g.s>=55||g.small);hidden=n-games.length}
+ games.sort((a,b)=>a.d.localeCompare(b.d)||b.s-a.s);
+ let html=[...new Set(games.map(g=>g.d))].map(d=>sec(day(d),games.filter(g=>g.d===d).map(game))).join("");
+ if(tab==="Golf")html=sec("Golf",D.golf.map(golf));
+ else if(tab==="All")html+=sec("Golf",D.golf.filter(e=>!e.start).map(golf));
+ if(tab==="All"&&(hidden||all))html+=`<button class="more" id="more">${all?"Show top games only":`Show ${hidden} more games`}</button>`;
+ $("list").innerHTML=html||'<p class="sub">Nothing here. Try a longer range.</p>';
+ if($("more"))$("more").onclick=()=>{all=!all;draw()};
 }
-$("#tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;draw()}};
-$("#list").onclick=e=>{if(e.target.dataset.more){all=!all;load()}};
-$("#stamp").onclick=load;
-load();setInterval(load,300000);
-</script>
-</body>
-</html>
+async function load(){try{D=await(await fetch("upcoming.json?t="+Date.now())).json();$("upd").textContent="Updated "+D.updated;draw()}catch(e){if(!D)$("list").textContent="Couldn’t load. Try again shortly."}}
+load();setInterval(load,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script></body></html>
