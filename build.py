@@ -30,6 +30,14 @@ def alerts():
                 marker.write_text(json.dumps(sent))
 
 if __name__ == "__main__":
+    import sqlite3
+    db = sqlite3.connect(HERE / "sports_radar.db")     # a new cloud copy starts with no database
+    db.execute("""CREATE TABLE IF NOT EXISTS upcoming_events (
+        event_id TEXT PRIMARY KEY, event_name TEXT, league_id TEXT, league_name TEXT,
+        season TEXT, home_team TEXT, away_team TEXT, event_date TEXT, event_time TEXT,
+        event_timestamp TEXT, event_status TEXT, provider TEXT, last_updated TEXT)""")
+    db.commit()
+    db.close()
     subprocess.run([sys.executable, "refresh.py"], cwd=HERE, check=True)
     export()
     alerts()
