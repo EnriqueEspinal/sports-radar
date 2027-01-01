@@ -31,6 +31,10 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
           API_SPORTS_KEY: ${{ secrets.API_SPORTS_KEY }}
+      - if: github.event_name == 'workflow_dispatch'
+        run: python digest.py --preview
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - uses: actions/deploy-pages@v4
