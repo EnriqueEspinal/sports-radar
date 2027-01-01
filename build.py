@@ -40,4 +40,6 @@ if __name__ == "__main__":
     db.close()
     subprocess.run([sys.executable, "refresh.py"], cwd=HERE, check=True)
     export()
+    import upcoming
+    upcoming.export()
     alerts()
