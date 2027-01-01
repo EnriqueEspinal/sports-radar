@@ -51,18 +51,23 @@ def export(days=14):
     first, last = today.isoformat(), (today + timedelta(days=days)).isoformat()
     db = sqlite3.connect(HERE / "sports_radar.db")
 
-    # one rank snapshot per day, so movement can be shown
-    db.execute("CREATE TABLE IF NOT EXISTS rank_history (day TEXT, league TEXT, team TEXT, rank INTEGER, PRIMARY KEY (day, league, team))")
-    db.execute("INSERT OR REPLACE INTO rank_history SELECT ?, league_name, team_name, team_rank FROM standings", (first,))
-    db.execute("DELETE FROM rank_history WHERE day < ?", ((today - timedelta(days=30)).isoformat(),))
-    db.commit()
     ranks = {(l, t): (r, g) for l, t, r, g in db.execute("SELECT league_name, team_name, team_rank, group_name FROM standings")}
-    old = {}   # newest snapshot that is a week old; until then, the oldest one there is
-    week = (today - timedelta(days=7)).isoformat()
-    rows = db.execute("SELECT day, league, team, rank FROM rank_history WHERE day < ? ORDER BY day", (first,)).fetchall()
-    for day, league, team, rank in rows:
-        if (league, team) not in old or day <= week:
-            old[(league, team)] = rank
+    # remember each team's rank; when it changes (after results) show the arrow for 36 hours
+    db.execute("CREATE TABLE IF NOT EXISTS rank_now (league TEXT, team TEXT, rank INTEGER, prev INTEGER, changed TEXT, PRIMARY KEY (league, team))")
+    for (league, name), (rank, _) in ranks.items():
+        row = db.execute("SELECT rank FROM rank_now WHERE league = ? AND team = ?", (league, name)).fetchone()
+        if not row:
+            db.execute("INSERT INTO rank_now VALUES (?,?,?,?,'')", (league, name, rank, rank))
+        elif row[0] != rank:
+            db.execute("UPDATE rank_now SET prev = rank, rank = ?, changed = ? WHERE league = ? AND team = ?",
+                       (rank, now.isoformat(), league, name))
+    db.commit()
+    recent = (now - timedelta(hours=36)).isoformat()
+    old = {(l, t): p for l, t, p in db.execute("SELECT league, team, prev FROM rank_now WHERE changed > ?", (recent,))}
+    try:
+        scores = {(r[0], r[1], r[2], r[3]): r[4:] for r in db.execute("SELECT * FROM game_scores")}
+    except sqlite3.OperationalError:
+        scores = {}
 
     import widget_app as w
     try:
@@ -84,10 +89,11 @@ def export(days=14):
     for league, date, time, home, away, score, reason, provider, status in db.execute(
             "SELECT league_name, event_date, MIN(event_time), home_team, away_team, MAX(importance_score), "
             "MAX(importance_reason), MAX(provider), MAX(event_status) FROM upcoming_events WHERE event_date BETWEEN ? AND ? "
-            "GROUP BY league_name, event_date, home_team, away_team", (first, last)):
+            "GROUP BY league_name, event_date, home_team, away_team", ((today - timedelta(days=1)).isoformat(), last)):
         games.append({"small": league in w.SMALL, "l": league, "d": date, "time": time or "", "s": score or 0, "vs": provider == "PandaScore",
                       "why": reason.split(" - ", 1)[1] if reason and " - " in reason else "",
-                      "st": w.status_of(status), "h": team(league, home, reason), "a": team(league, away, reason)})
+                      "st": {"in": "live", "post": "final", "pre": "upcoming"}.get(scores.get((league, date, home, away), (0, 0, ""))[2]) or w.status_of(status),
+                      "sc": list(scores.get((league, date, home, away), (None, None))[:2]), "h": team(league, home, reason), "a": team(league, away, reason)})
     golf = w.golf_today()          # in progress or just finished, with leaderboard and movement
     shown = {g["name"] for g in golf}
     try:
