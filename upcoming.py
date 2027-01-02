@@ -45,6 +45,50 @@ def add(db, out, label, zones, kind, logos, old):
     if groups:
         out[label] = {"kind": kind, "zones": zones, "asof": asof, "groups": groups}
 
+# leagues whose logo may not come with the games: Wikipedia article to take it from
+WIKI = {"VNL Men": "FIVB Volleyball Men's Nations League", "VNL Women": "FIVB Volleyball Women's Nations League",
+        "World Baseball Classic": "World Baseball Classic", "Golf": "Masters Tournament",
+        "Champions League": "UEFA Champions League", "World Cup": "FIFA World Cup", "Gold Cup": "CONCACAF Gold Cup",
+        "Concacaf Champions Cup": "CONCACAF Champions Cup", "Call of Duty": "Call of Duty League",
+        "Valorant": "Valorant Champions Tour", "Rocket League": "Rocket League Championship Series"}
+
+def wiki_logo(title):
+    import requests
+    try:
+        reply = requests.get("https://en.wikipedia.org/w/api.php", timeout=20,
+                             headers={"User-Agent": "SportsRadar/1.0 (https://github.com/EnriqueEspinal/sports-radar)"},
+                             params={"action": "query", "format": "json", "redirects": 1, "titles": title,
+                                     "prop": "pageimages", "piprop": "thumbnail|name", "pilicense": "any", "pithumbsize": 200})
+        for page in reply.json()["query"]["pages"].values():
+            name = page.get("pageimage", "").lower()
+            if "logo" in name or name.endswith(".svg"):        # skip photos
+                return page["thumbnail"]["source"]
+        print("No logo found for", title)
+    except Exception as error:
+        print("Logo lookup failed:", title, error)
+    return ""
+
+def league_logos(db, logos):
+    """Your own file in site/logos wins, then the data provider's logo, then Wikipedia."""
+    db.execute("CREATE TABLE IF NOT EXISTS wiki_logos (league TEXT PRIMARY KEY, url TEXT, day TEXT)")
+    out = {league: url for (league, team), (url, _) in logos.items() if not team}
+    today = datetime.now(TZ).date().isoformat()
+    for league, title in WIKI.items():
+        if league in out and league not in ("Champions League",):
+            continue
+        row = db.execute("SELECT url, day FROM wiki_logos WHERE league = ?", (league,)).fetchone()
+        if not row or (not row[0] and row[1] != today):
+            row = (wiki_logo(title), today)
+            db.execute("INSERT OR REPLACE INTO wiki_logos VALUES (?,?,?)", (league, *row))
+        if row[0]:
+            out[league] = row[0]
+    db.commit()
+    for file in (HERE / "site" / "logos").glob("*.*"):
+        for league in list(WIKI) + list(out):
+            if file.stem == league.lower().replace(" ", "-"):
+                out[league] = "logos/" + file.name
+    return out
+
 def export(days=14):
     now = datetime.now(TZ)
     today = now.date()
@@ -117,5 +161,6 @@ def export(days=14):
     except sqlite3.OperationalError:
         pass
     tables = standings(db, logos, old)
+    crests = league_logos(db, logos)
     db.close()
-    (HERE / "site" / "upcoming.json").write_text(json.dumps({"today": first, "updated": w.clock(now.strftime("%H:%M")), "golf": golf, "standings": tables, "leagueLogos": {l: u for (l, t), (u, a) in logos.items() if not t}, "games": games}))
+    (HERE / "site" / "upcoming.json").write_text(json.dumps({"today": first, "updated": w.clock(now.strftime("%H:%M")), "golf": golf, "standings": tables, "leagueLogos": crests, "games": games}))
