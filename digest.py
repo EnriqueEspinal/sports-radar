@@ -196,7 +196,7 @@ def todays_small_games():
     if not tiers:
         return []
     today = datetime.now(TIMEZONE).strftime("%Y-%m-%d")
-    return _query(today, small=True, min_score=0, limit=SMALL_MAX)
+    return _query(today, small=True, min_score=40, limit=SMALL_MAX)
 
 
 SMALL_HEADER = "\u2501\u2501 SMALLER LEAGUES: every match, best first \u2501\u2501"
