@@ -113,6 +113,46 @@ def league_logos(db, logos):
                 out[league] = "logos/" + file.name
     return out
 
+SOCCER = {"MLS", "Premier League", "Champions League", "World Cup", "Gold Cup", "Concacaf Champions Cup"}
+
+def apply_results(db, tables, games):
+    """What each team's latest final changed, worked out from the score by that league's rules."""
+    db.execute("CREATE TABLE IF NOT EXISTS game_gp (league TEXT, team TEXT, day TEXT, gp INTEGER, PRIMARY KEY (league, team, day))")
+    rows = {(league, r[1]): r for league, t in tables.items() for group in t["groups"].values() for r in group if len(r) > 7}
+    played = lambda s: sum((s or {}).get(k) or 0 for k in ("wins", "losses", "ties", "otLosses"))
+    for g in sorted((g for g in games if "h" in g), key=lambda g: (g["d"], g["time"])):
+        for me, other in ((0, 1), (1, 0)):
+            name = g["h" if me == 0 else "a"]["n"]
+            row = rows.get((g["l"], name))
+            if not row or not row[7]:
+                continue
+            stats = row[7]
+            if g["st"] == "upcoming":
+                db.execute("INSERT OR REPLACE INTO game_gp VALUES (?,?,?,?)", (g["l"], name, g["d"], played(stats)))
+            if g["st"] != "final" or None in g["sc"]:
+                continue
+            mine, theirs = int(g["sc"][me]), int(g["sc"][other])
+            win, loss, tie = int(mine > theirs), int(mine < theirs), int(mine == theirs)
+            change = {"gamesPlayed": 1, "wins": win, "losses": loss, "ties": tie}
+            if g["l"] in SOCCER:
+                change.update(points=3 * win + tie, pointDifferential=mine - theirs)
+            elif g["l"] == "NHL":
+                detail = db.execute("SELECT detail FROM game_detail WHERE league=? AND day=? AND home=?",
+                                    (g["l"], g["d"], g["h"]["n"])).fetchone()
+                extra = int(bool(loss and detail and ("OT" in (detail[0] or "") or "SO" in (detail[0] or ""))))
+                change.update(losses=loss - extra, otLosses=extra, points=2 * win + extra)
+            saved = db.execute("SELECT gp FROM game_gp WHERE league=? AND team=? AND day=?", (g["l"], name, g["d"])).fetchone()
+            pending = bool(saved) and played(stats) <= saved[0]      # ESPN's table doesn't include this game yet
+            w, n = stats.get("wins") or 0, played(stats)
+            if "winPercent" in stats:
+                if pending and n:
+                    change["winPercent"] = round((w + win) / (n + 1) - w / n, 3)
+                elif n > 1:
+                    change["winPercent"] = round(w / n - (w - win) / (n - 1), 3)
+            if pending:
+                change["pending"] = 1
+            row[8] = {**(row[8] or {}), **change}
+
 def export(days=14):
     now = datetime.now(TZ)
     today = now.date()
@@ -186,10 +226,19 @@ def export(days=14):
         pass
     tables = standings(db, logos, old)
     crests = league_logos(db, logos)
+    apply_results(db, tables, games)
     try:
         import esports_standings
         tables.update(esports_standings.collect(db))
     except Exception as error:          # esports tables must never stop the build
         print("Esports tables failed:", error)
+    import cdl_seed
+    es = tables.setdefault("Call of Duty", cdl_seed.table(logos))
+    es["groups"] = {**cdl_seed.table(logos)["groups"], **es["groups"]}
+    for g in games:
+        if g.get("l") == "Call of Duty":
+            for side in ("h", "a"):
+                g[side]["rank"] = cdl_seed.SEED.get(g[side]["n"], (None,))[0]
+    db.commit()
     db.close()
     (HERE / "site" / "upcoming.json").write_text(json.dumps({"today": first, "updated": w.clock(now.strftime("%H:%M")), "golf": golf, "standings": tables, "leagueLogos": crests, "games": games}))
