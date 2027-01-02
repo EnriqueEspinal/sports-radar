@@ -36,6 +36,7 @@ ENABLED = ["NFL", "NBA", "MLB", "NHL", "MLS", "EPL", "UCL", "NCAAF", "NCAAB",
 
 
 def ensure_columns(cursor):
+    cursor.execute("CREATE TABLE IF NOT EXISTS game_detail (league TEXT, day TEXT, home TEXT, detail TEXT, PRIMARY KEY (league, day, home))")
     cursor.execute("CREATE TABLE IF NOT EXISTS game_scores (league TEXT, day TEXT, home TEXT, away TEXT, hs TEXT, aws TEXT, state TEXT, PRIMARY KEY (league, day, home, away))")
     cursor.execute("CREATE TABLE IF NOT EXISTS full_fetch (id INTEGER PRIMARY KEY, at REAL)")
     """Add the event_stage column (round name) if the table doesn't have it yet."""
@@ -124,6 +125,8 @@ def collect_league(cursor, key, today, end):
 
         status = ((event.get("status") or {}).get("type") or {}).get("description")
         state = ((event.get("status") or {}).get("type") or {}).get("state")
+        cursor.execute("INSERT OR REPLACE INTO game_detail VALUES (?,?,?,?)", (label, local_dt.strftime("%Y-%m-%d"), home,
+                       ((event.get("status") or {}).get("type") or {}).get("shortDetail")))
         points = {c.get("homeAway"): c.get("score") for c in competition.get("competitors") or []}
         cursor.execute("INSERT OR REPLACE INTO game_scores VALUES (?,?,?,?,?,?,?)",
                        (label, local_dt.strftime("%Y-%m-%d"), home, away, points.get("home"), points.get("away"), state))
