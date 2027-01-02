@@ -33,6 +33,7 @@ img{object-fit:contain;flex:none}.lg{width:46px;height:46px;display:grid;place-i
 .key{padding:12px 14px;font-size:13px}.key p{margin:8px 0 0;color:var(--muted)}.key p b{color:var(--text)}.key i{font-style:normal}
 td small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}td small.up{color:#4ade80}td small.dn{color:var(--hot)}td small.mid{color:var(--warm)}
 .res{font-size:10px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:6px;background:var(--line)}.res.W{background:#4ade80;color:#06210f}.res.L{background:var(--hot);color:#2a0704}.res.OTL{background:var(--warm);color:#2a1b00}
+.drop{width:100%;border-radius:0;background:none;border-top:1px solid var(--line);color:var(--accent);font-weight:600;padding:11px}
 .why{grid-column:2/4;color:var(--muted);font-size:12px}
 .sc{text-align:center;font-weight:800;font-size:19px}.sc span{display:block;font-size:10.5px;line-height:1.2;margin-top:2px}.story{color:var(--text);font-style:italic}
 .hot .sc{color:var(--hot)}.warm .sc{color:var(--warm)}
@@ -60,7 +61,7 @@ const move=m=>m==null?"":m>0?` <span class="up">▲${m}</span>`:m<0?` <span clas
 const date=(d,o)=>new Date(d+"T12:00").toLocaleDateString("en-US",o);
 const addDays=n=>{const d=new Date(D.today+"T12:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("en-CA")};
 const clock=t=>{if(!t)return"TBD";const[h,m]=t.split(":");return`${h%12||12}:${m}<br>${h<12?"AM":"PM"}`};
-let D,day=null,pick="All",all=false;
+let D,day=null,pick="All",all=false;const opened=new Set();
 const team=(t,pts,lost)=>`<div class="tm ${lost?"lost":""}">${img(t.logo)||`<span class="ph">${esc(t.n[0])}</span>`}<span>${t.rank?`<span class="rk">#${t.rank}</span>${move(t.move)} `:""}${esc(t.n)}</span>${pts!=null?`<b class="pts">${esc(pts)}</b>`:""}</div>`;
 const level=s=>s>=75?["hot","MUST"]:s>=55?["warm","WATCH"]:["",""];
 const row=(g,showDay)=>{const[c,w]=level(g.s),a=g.vs?g.h:g.a,b=g.vs?g.a:g.h;
@@ -108,7 +109,11 @@ function games(){
  const[star,when]=current?topPick():[list[0]?.s>=75?list[0]:null,"BIGGEST GAME"];
  const top=pick==="All"&&star?`<div class="block top"><b>TOP OF THE RADAR · ${when} · ${esc(star.l)}</b>${row(star,star.d!==chicago().day&&current)}</div>`:"";
  // leagues are ordered by their most important game
- const body=[...new Set(list.map(g=>g.l))].map(l=>block(l,list.filter(g=>g.l===l).map(g=>row(g,day===null)).join(""))).join("");
+ const body=[...new Set(list.map(g=>g.l))].map(l=>{
+  const mine=list.filter(g=>g.l===l),show=g=>row(g,day===null),low=mine.filter(g=>g.s<55),key=(day||"week")+"|"+l,isOpen=opened.has(key);
+  const live=low.filter(g=>g.st==="live").length;
+  const drop=low.length?`<button class="drop" data-drop="${esc(key)}" aria-expanded="${isOpen}">${isOpen?"Hide":"Show"} ${low.length} game${low.length>1?"s":""} below 55${live?` · ${live} live`:""} ${isOpen?"▴":"▾"}</button>${isOpen?low.map(show).join(""):""}`:"";
+  return block(l,mine.filter(g=>g.s>=55).map(show).join("")+drop)}).join("");
  return[`<div class="strip">${strip.join("")}</div><div class="strip">${chips.join("")}</div>`,
   top+(body||'<p class="sub">No games on this date.</p>')];
 }
@@ -151,7 +156,7 @@ function draw(){
  $("nav").innerHTML=[["","◎","Radar","games"],["leagues","🏆","Leagues","leagues"],...(D.golf.length?[["golf","⛳","Golf","golf"]]:[])].map(([h,i,t,v])=>`<a href="#${h}" class="${v===view?"on":""}"><b>${i}</b>${t}</a>`).join("");
 }
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
- if("day"in b.dataset)day=b.dataset.day||null;else if("pick"in b.dataset)pick=b.dataset.pick;else if("all"in b.dataset)all=!all;draw()});
+ if("day"in b.dataset)day=b.dataset.day||null;else if("pick"in b.dataset)pick=b.dataset.pick;else if("all"in b.dataset)all=!all;else if("drop"in b.dataset){const k=b.dataset.drop;opened.has(k)?opened.delete(k):opened.add(k)}draw()});
 addEventListener("hashchange",()=>{draw();scrollTo(0,0)});
 const ESPN={"NFL":"football/nfl","College Football":"football/college-football?groups=80&","NBA":"basketball/nba","College Basketball":"basketball/mens-college-basketball?groups=50&","MLB":"baseball/mlb","NHL":"hockey/nhl","MLS":"soccer/usa.1","Premier League":"soccer/eng.1","Champions League":"soccer/uefa.champions","World Cup":"soccer/fifa.world","Gold Cup":"soccer/concacaf.gold","Concacaf Champions Cup":"soccer/concacaf.champions","World Baseball Classic":"baseball/world-baseball-classic"};
 async function live(){
