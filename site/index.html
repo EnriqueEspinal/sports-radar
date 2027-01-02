@@ -131,19 +131,26 @@ function cell([,key,good],stats,delta){
   mark=`<small class="${key==="otLosses"?"mid":good===0?"":d*good>0?"up":"dn"}">${text}</small>`}
  return`<td>${value(key,stats[key])}${mark}</td>`;
 }
+// how each season works, as announced for 2027
+const VNL=["18 national teams play 12 preliminary matches each.","The table ranks wins first, then match points.","The top 8 go to the knockout Finals."];
+const HOW={"Call of Duty":["12 teams, every match best of 5, December to July.","Four Majors (Europe, Birmingham, Toronto, US West Coast) with online qualifiers and Minors in between.","A match win is worth 10 CDL Points; Minors and Majors add placement points.","The season ends at Championship Weekend, July 8–11."],
+"Valorant":["Open qualifiers lead into regional Kickoffs. The top 3 of each reach Masters Seoul.","Regional Cups come next. The top 3 of each reach Masters Valencia.","Championship Points from these events decide who reaches Champions.","Champions is a group stage, then double-elimination playoffs for the world title."],
+"Rocket League":["2027 starts a Club Championship with 20 partner clubs.","It began with the Kick-Off LAN in London in December.","Clubs collect points across LAN events and a Club League.","The season ends with the Club Finale: a Swiss stage, then playoffs."],"VNL Men":VNL,"VNL Women":VNL};
+const guide=l=>HOW[l]?`<div class="block key"><b>How the season works</b>${HOW[l].map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:"";
+Object.assign(COLS,{"Valorant":[W,LS,["T","ties",0],PTS],"Call of Duty":[W,LS,["T","ties",0],PTS],"Rocket League":[W,LS,["T","ties",0],PTS]});
 const result=d=>!d?"":[["wins","W"],["otLosses","OTL"],["losses","L"],["ties","D"]].filter(([k])=>d[k]>0).slice(0,1).map(([,t])=>`<span class="res ${t}">${t}</span>`).join("");
 function league(l){
  if(l==="Golf")return["",block(l,D.golf.map(golfCard).join("")||'<div class="g">No tournaments in the next 2 weeks.</div>')];
  const t=D.standings?.[l];let table='<p class="sub">No standings available for this league yet.</p>';
  if(t){const poll=t.kind==="poll",pts=t.kind==="points";
   table=Object.entries(t.groups).map(([name,rows])=>{
-   const cols=!poll&&rows[0]?.[7]?COLS[l]:null,heads=poll?[]:cols?cols.map(c=>c[0]):["GP","W",pts?"PTS":"L"];
+   const es=t.kind==="esport",cols=!poll&&rows[0]?.[7]?(es?COLS[l].filter(c=>rows.some(r=>r[7][c[1]]!=null)):COLS[l]):null,heads=poll?[]:cols?cols.map(c=>c[0]):["GP","W",pts?"PTS":"L"];
    return`<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>{
     const z=t.zones.findIndex(z=>r[0]>=z[0]&&r[0]<=z[1]);
     return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}${result(r[8])}</span></div></td>${cols?cols.map(c=>cell(c,r[7]||{},r[8])).join(""):poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`}).join("")+
-  `<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`}
+  (t.zones.length?`<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`:"")}
  const next=D.games.filter(g=>g.l===l&&g.st!=="final"&&g.d>=D.today).sort((a,b)=>b.s-a.s).slice(0,5);
- return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+table];
+ return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+table+guide(l)];
 }
 function draw(){
  if(!D)return;
