@@ -106,7 +106,7 @@ async function live(){
   for(const ev of (await(await fetch(url)).json()).events||[]){
    const c=ev.competitions[0].competitors,h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away"),s=ev.status.type.state;
    const g=now.find(g=>g.l===l&&g.h.n===h.team.displayName&&g.a.n===a.team.displayName);
-   if(g&&s!=="pre"){g.st=s==="in"?"live":"final";g.sc=[h.score,a.score];if(s==="post")g.h.move=g.a.move=null}
+   if(g&&s!=="pre"){g.st=s==="in"?"live":"final";g.sc=[h.score,a.score]}
   }
  }catch(e){}}
  draw();
