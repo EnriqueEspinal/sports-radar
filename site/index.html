@@ -96,6 +96,10 @@ function topPick(){
  const pick=today.filter(g=>g.s>=70).sort(soon)[0]||today.sort(best)[0]||ahead.filter(g=>g.s>=70).sort(soon)[0];
  return pick?[pick,pick.d===now.day?"NEXT UP":date(pick.d,{weekday:"long"}).toUpperCase()]:[];
 }
+// Call of Duty League events announced for 2027: [first day, last day, name, importance, format]
+const EVENTS=[["2027-01-08","2027-01-10","CDL Minor 1",64,"Online Pro-Am"],["2027-02-12","2027-02-14","CDL Major 1",85,"Europe"],["2027-02-26","2027-02-28","CDL Minor 2",64,"Online Pro-Am"],["2027-04-02","2027-04-04","CDL Major 2",85,"Birmingham"],["2027-05-20","2027-05-23","CDL Major 3",85,"Toronto"],["2027-06-18","2027-06-20","CDL Major 4",85,"US West Coast"],["2027-07-08","2027-07-11","CDL Championship Weekend",100,"Hosted by OpTic Texas"]];
+const eventCards=dates=>{const on=EVENTS.filter(e=>dates.some(d=>d>=e[0]&&d<=e[1]));
+ return on.length?block("Call of Duty",on.map(e=>`<div class="g ${level(e[3])[0]}"><div class="time">${date(e[0],{month:"short",day:"numeric"})}</div><div><b>${e[2]}</b><div class="sub">${e[4]} · through ${date(e[1],{month:"short",day:"numeric"})} · matchups appear once announced</div></div><div class="sc">${meter(e[3])}</div></div>`).join("")):""};
 function games(){
  const dates=day===null?Array.from({length:7},(_,i)=>addDays(i)):[day];
  const inDate=D.games.filter(g=>dates.includes(g.d));
@@ -115,7 +119,7 @@ function games(){
   const drop=low.length?`<button class="drop" data-drop="${esc(key)}" aria-expanded="${isOpen}">${isOpen?"Hide":"Show"} ${low.length} game${low.length>1?"s":""} below 55${live?` · ${live} live`:""} ${isOpen?"▴":"▾"}</button>${isOpen?low.map(show).join(""):""}`:"";
   return block(l,mine.filter(g=>g.s>=55).map(show).join("")+drop)}).join("");
  return[`<div class="strip">${strip.join("")}</div><div class="strip">${chips.join("")}</div>`,
-  top+(body||'<p class="sub">No games on this date.</p>')];
+  top+((body+(pick==="All"?eventCards(dates):""))||'<p class="sub">No games on this date.</p>')];
 }
 function leagues(){
  return["",Object.keys(L).map(l=>{const n=l==="Golf"?D.golf.length:D.games.filter(g=>g.l===l).length;return block(l,`<div class="why" style="padding:6px 12px">${n?n+(l==="Golf"?" tournaments":" games")+" in the next 2 weeks":"Nothing scheduled in the next 2 weeks"}</div>`)}).join("")];
@@ -127,8 +131,9 @@ const COLS={"NFL":[W,LS,["T","ties",0],PCT],"NBA":[W,LS,PCT,GB],"MLB":[W,LS,PCT,
 const value=(key,v)=>v==null?"–":key==="winPercent"?v.toFixed(3).replace(/^0/,""):key==="gamesBehind"?(v?+v.toFixed(1):"–"):key==="pointDifferential"&&v>0?"+"+v:Math.round(v);
 function cell([,key,good],stats,delta){
  const d=delta?.[key];let mark="";
- if(d){const text=key==="winPercent"?(d>0?"+":"−")+Math.abs(d).toFixed(3).replace(/^0/,""):(d>0?"+":"−")+ +Math.abs(d).toFixed(1);
-  mark=`<small class="${key==="otLosses"?"mid":good===0?"":d*good>0?"up":"dn"}">${text}</small>`}
+ if(d||d===0&&(key==="points"||key==="winPercent")){
+  const size=key==="winPercent"?Math.abs(d).toFixed(3).replace(/^0/,""):+Math.abs(d).toFixed(1),soon=delta.pending&&key!=="gamesBehind"?"*":"";
+  mark=d===0?`<small class="eq">–${soon}</small>`:`<small class="${key==="otLosses"?"mid":good===0?"":d*good>0?"up":"dn"}">${d>0?"▲":"▼"}${size}${soon}</small>`}
  return`<td>${value(key,stats[key])}${mark}</td>`;
 }
 // how each season works, as announced for 2027
@@ -145,12 +150,12 @@ function league(l){
  if(t){const poll=t.kind==="poll",pts=t.kind==="points";
   table=Object.entries(t.groups).map(([name,rows])=>{
    const es=t.kind==="esport",cols=!poll&&rows[0]?.[7]?(es?COLS[l].filter(c=>rows.some(r=>r[7][c[1]]!=null)):COLS[l]):null,heads=poll?[]:cols?cols.map(c=>c[0]):["GP","W",pts?"PTS":"L"];
-   return`<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>{
+   return`${rows.some(r=>r[8]?.pending)?'<p class="sub">* from the latest result, not yet in ESPN’s totals</p>':""}<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>{
     const z=t.zones.findIndex(z=>r[0]>=z[0]&&r[0]<=z[1]);
     return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}${result(r[8])}</span></div></td>${cols?cols.map(c=>cell(c,r[7]||{},r[8])).join(""):poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`}).join("")+
   (t.zones.length?`<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`:"")}
  const next=D.games.filter(g=>g.l===l&&g.st!=="final"&&g.d>=D.today).sort((a,b)=>b.s-a.s).slice(0,5);
- return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+table+guide(l)];
+ return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+(l==="Call of Duty"?eventCards(Array.from({length:15},(_,i)=>addDays(i))):"")+table+guide(l)];
 }
 function draw(){
  if(!D)return;
