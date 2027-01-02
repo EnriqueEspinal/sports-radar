@@ -1,20 +1,31 @@
 """Esports tables from PandaScore, one per current or recent tournament stage."""
 import json, os
 from datetime import datetime, timedelta, timezone
+import cdl_seed
 import esports_collector as ec
 
-PER_GAME = 6     # newest tournaments shown for each game
+# only this season's events; older tables are ignored
+SEASON_START = {"Valorant": "2026-11-01", "Call of Duty": "2026-12-01", "Rocket League": "2026-12-01"}
 
-def tournaments(path):
-    found = {}
-    for kind, sort in (("running", "begin_at"), ("past", "-begin_at"), ("upcoming", "begin_at")):
+def tournaments(path, label):
+    """Tournaments that are running or still to come, plus the past matches (for season points)."""
+    found, history = {}, []
+    now = datetime.now(timezone.utc)
+    over = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stale = (now - timedelta(days=21)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for kind, sort in (("running", "begin_at"), ("upcoming", "begin_at"), ("past", "-begin_at")):
         _, matches = ec.api(f"{path}/matches/{kind}", per_page=100, sort=sort)
-        for m in matches if isinstance(matches, list) else []:
+        matches = matches if isinstance(matches, list) else []
+        if kind == "past":
+            history = matches
+        for m in matches:
             t, serie, league = (m.get(k) or {} for k in ("tournament", "serie", "league"))
-            if t.get("id") and str(t.get("tier") or serie.get("tier") or "").lower() in ("s", "a", ""):
+            begin, end = t.get("begin_at") or "", t.get("end_at")
+            current = begin >= SEASON_START[label] and (end >= over if end else begin >= stale)
+            if t.get("id") and current and str(t.get("tier") or serie.get("tier") or "").lower() in ("s", "a", "b", ""):
                 name = " · ".join(x for x in (league.get("name"), serie.get("full_name"), t.get("name")) if x)
                 found.setdefault(t["id"], name)
-    return found
+    return found, history
 
 def collect(db):
     if not os.getenv("PANDASCORE_TOKEN"):
@@ -26,10 +37,12 @@ def collect(db):
     for cfg in ec.GAMES.values():
         groups = {}
         for path in cfg["paths"]:
-            found = tournaments(path)
-            if not found:
+            found, history = tournaments(path, cfg["label"])
+            if not found and not history:
                 continue
-            for tid, name in list(found.items())[:PER_GAME * 2]:
+            if cfg["label"] == "Call of Duty":
+                cdl_seed.record(db, history)
+            for tid, name in list(found.items())[:12]:
                 status, data = ec.api(f"tournaments/{tid}/standings", per_page=50)
                 if not isinstance(data, list) or not data:
                     print(f"  no table: {name} (HTTP {status})")
@@ -58,8 +71,6 @@ def collect(db):
                 if rows:
                     print(f"  table: {name}, {len(rows)} teams, fields {sorted(data[0])}")
                     groups[name] = sorted(rows, key=lambda r: r[0])
-                if len(groups) >= PER_GAME:
-                    break
             break
         print(f"{cfg['label']}: {len(groups)} tables")
         if groups:
