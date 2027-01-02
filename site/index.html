@@ -24,6 +24,7 @@ img{object-fit:contain;flex:none}.lg{width:34px;height:34px;border-radius:9px;ba
 .tm img,.ph{width:22px;height:22px}.ph{display:grid;place-items:center;border-radius:50%;background:var(--line);font-size:10px;flex:none}
 .rk{color:var(--muted);font-weight:500;font-size:12px}.up{color:#4ade80;font-size:11px}.dn{color:var(--hot);font-size:11px}
 .pts{margin-left:auto;font-size:16px}.lost{opacity:.55}
+.eq{color:#60a5fa;font-size:13px;font-weight:800}
 .why{grid-column:2/4;color:var(--muted);font-size:12px}
 .sc{text-align:center;font-weight:800;font-size:19px}.sc span{display:block;font-size:8.5px;letter-spacing:.05em}
 .hot .sc{color:var(--hot)}.warm .sc{color:var(--warm)}
@@ -43,7 +44,7 @@ const L={"NFL":["🏈",US],"College Football":["🏈",US+" (College)"],"NBA":["�
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const info=l=>L[l]||["🏟",INT],img=u=>/^https:/.test(u||"")?`<img src="${esc(u)}" alt="">`:"";
 const lg=l=>`<span class="lg">${img(D.leagueLogos?.[l])||info(l)[0]}</span>`;
-const move=m=>m>0?` <span class="up">▲${m}</span>`:m<0?` <span class="dn">▼${-m}</span>`:"";
+const move=m=>m==null?"":m>0?` <span class="up">▲${m}</span>`:m<0?` <span class="dn">▼${-m}</span>`:` <span class="eq">–</span>`;
 const date=(d,o)=>new Date(d+"T12:00").toLocaleDateString("en-US",o);
 const addDays=n=>{const d=new Date(D.today+"T12:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("en-CA")};
 const clock=t=>{if(!t)return"TBD";const[h,m]=t.split(":");return`${h%12||12}:${m}<br>${h<12?"AM":"PM"}`};
@@ -104,7 +105,7 @@ async function live(){
   for(const ev of (await(await fetch(url)).json()).events||[]){
    const c=ev.competitions[0].competitors,h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away"),s=ev.status.type.state;
    const g=now.find(g=>g.l===l&&g.h.n===h.team.displayName&&g.a.n===a.team.displayName);
-   if(g&&s!=="pre"){g.st=s==="in"?"live":"final";g.sc=[h.score,a.score]}
+   if(g&&s!=="pre"){g.st=s==="in"?"live":"final";g.sc=[h.score,a.score];if(s==="post")g.h.move=g.a.move=null}
   }
  }catch(e){}}
  draw();
