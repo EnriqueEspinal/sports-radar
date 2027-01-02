@@ -119,7 +119,7 @@ w.url = SITE;
 w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
 const head = w.addStack();
-text(head, "Sports Radar", Font.boldSystemFont(15));
+text(head, "THE GAUNTLET", Font.boldSystemFont(15));
 head.addSpacer();
 text(head, page + "/" + pages, Font.systemFont(12), gray);
 
