@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-title" content="Sports Radar"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>Sports Radar</title>
+<meta name="apple-mobile-web-app-title" content="The Gauntlet"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Gauntlet</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-512.png">
 <style>
 :root{--bg:#090d14;--card:#141a24;--line:#232c3a;--text:#e9edf4;--muted:#93a0b3;--accent:#2dd4bf;--hot:#ff5d4d;--warm:#f5a83b}
 *{box-sizing:border-box}html{color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,system-ui,sans-serif;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:3;background:linear-gradient(#10313a,var(--bg));padding:calc(env(safe-area-inset-top) + 10px) 12px 6px}
+header{position:sticky;top:0;z-index:3;background:radial-gradient(120px 90px at 8% 25%,#a21caf55,transparent),radial-gradient(160px 100px at 30% 15%,#0ea5a855,transparent),var(--bg);border-bottom:1px solid #f5b94233;padding:calc(env(safe-area-inset-top) + 10px) 12px 6px}
 .in,main{max-width:760px;margin:auto}main{padding:0 12px}
 h1{margin:0;font-size:22px;font-style:italic;display:flex;gap:10px;align-items:center}h1 small{margin-left:auto;font:12px system-ui;color:var(--muted)}
 h1 a{color:var(--accent);text-decoration:none;font-style:normal}
@@ -34,6 +34,10 @@ img{object-fit:contain;flex:none}.lg{width:46px;height:46px;display:grid;place-i
 td small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}td small.up{color:#4ade80}td small.dn{color:var(--hot)}td small.mid{color:var(--warm)}
 .res{font-size:10px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:6px;background:var(--line)}.res.W{background:#4ade80;color:#06210f}.res.L{background:var(--hot);color:#2a0704}.res.OTL{background:var(--warm);color:#2a1b00}
 .drop{width:100%;border-radius:0;background:none;border-top:1px solid var(--line);color:var(--accent);font-weight:600;padding:11px}
+.brand{display:flex;align-items:center;gap:6px}
+.brand img{width:62px;height:62px;margin:-8px -4px -8px -8px;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%)}
+.word{display:block;font:italic 900 23px/1 "Avenir Next Condensed","Arial Narrow",system-ui;letter-spacing:.06em;background:linear-gradient(180deg,#fff3c4,#f5b942 45%,#b7791f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #f5b94255);padding-right:4px}
+.motto{display:block;font:700 9px system-ui;font-style:normal;letter-spacing:.28em;color:var(--muted);margin-top:3px}
 .why{grid-column:2/4;color:var(--muted);font-size:12px}
 .sc{text-align:center;font-weight:800;font-size:19px}.sc span{display:block;font-size:10.5px;line-height:1.2;margin-top:2px}.story{color:var(--text);font-style:italic}
 .hot .sc{color:var(--hot)}.warm .sc{color:var(--warm)}
@@ -100,6 +104,9 @@ function topPick(){
 const EVENTS=[["2027-01-08","2027-01-10","CDL Minor 1",64,"Online Pro-Am"],["2027-02-12","2027-02-14","CDL Major 1",85,"Europe"],["2027-02-26","2027-02-28","CDL Minor 2",64,"Online Pro-Am"],["2027-04-02","2027-04-04","CDL Major 2",85,"Birmingham"],["2027-05-20","2027-05-23","CDL Major 3",85,"Toronto"],["2027-06-18","2027-06-20","CDL Major 4",85,"US West Coast"],["2027-07-08","2027-07-11","CDL Championship Weekend",100,"Hosted by OpTic Texas"]];
 const eventCards=dates=>{const on=EVENTS.filter(e=>dates.some(d=>d>=e[0]&&d<=e[1]));
  return on.length?block("Call of Duty",on.map(e=>`<div class="g ${level(e[3])[0]}"><div class="time">${date(e[0],{month:"short",day:"numeric"})}</div><div><b>${e[2]}</b><div class="sub">${e[4]} · through ${date(e[1],{month:"short",day:"numeric"})} · matchups appear once announced</div></div><div class="sc">${meter(e[3])}</div></div>`).join("")):""};
+// the next Call of Duty Minor and Major that haven't finished
+const nextEvents=()=>{const soon=["Minor","Major"].map(k=>EVENTS.find(e=>e[2].includes(k)&&e[1]>=D.today)).filter(Boolean).sort((a,b)=>a[0].localeCompare(b[0]));
+ return soon.length?`<div class="block key"><b>Coming next</b>${soon.map(e=>`<p><b>${e[2]}</b> · ${date(e[0],{month:"short",day:"numeric"})} to ${date(e[1],{month:"short",day:"numeric"})} · ${e[4]}</p>`).join("")}</div>`:""};
 function games(){
  const dates=day===null?Array.from({length:7},(_,i)=>addDays(i)):[day];
  const inDate=D.games.filter(g=>dates.includes(g.d));
@@ -155,14 +162,14 @@ function league(l){
     return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}${result(r[8])}</span></div></td>${cols?cols.map(c=>cell(c,r[7]||{},r[8])).join(""):poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`}).join("")+
   (t.zones.length?`<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`:"")}
  const next=D.games.filter(g=>g.l===l&&g.st!=="final"&&g.d>=D.today).sort((a,b)=>b.s-a.s).slice(0,5);
- return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+(l==="Call of Duty"?eventCards(Array.from({length:15},(_,i)=>addDays(i))):"")+table+guide(l)];
+ return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+(l==="Call of Duty"?nextEvents():"")+table+guide(l)];
 }
 function draw(){
  if(!D)return;
  const h=decodeURIComponent(location.hash.slice(1)),name=h.startsWith("l/")?h.slice(2):"",view=name||h==="leagues"?"leagues":h==="golf"?"golf":"games";
  const[top,body]=name?league(name):view==="golf"?league("Golf"):view==="leagues"?leagues():games();
  const y=$("head").querySelector(".strip")?.scrollLeft||0;
- $("head").innerHTML=`<h1>${name?'<a href="#leagues">‹</a>'+lg(name)+esc(name):view==="leagues"?"Leagues":view==="golf"?"Golf":"Sports Radar"}<small>${name?info(name)[1]:"Updated "+esc(D.updated)}</small></h1>${top}`;
+ $("head").innerHTML=`<h1>${name?'<a href="#leagues">‹</a>'+lg(name)+esc(name):view==="leagues"?"Leagues":view==="golf"?"Golf":`<span class="brand"><img src="icon-512.png" alt=""><span><span class="word">THE GAUNTLET</span><span class="motto">ONLY WHAT MATTERS</span></span></span>`}<small>${name?info(name)[1]:"Updated "+esc(D.updated)}</small></h1>${top}`;
  $("main").innerHTML=body+KEY;
  if($("head").querySelector(".strip"))$("head").querySelector(".strip").scrollLeft=y;
  $("nav").innerHTML=[["","◎","Radar","games"],["leagues","🏆","Leagues","leagues"],...(D.golf.length?[["golf","⛳","Golf","golf"]]:[])].map(([h,i,t,v])=>`<a href="#${h}" class="${v===view?"on":""}"><b>${i}</b>${t}</a>`).join("");
