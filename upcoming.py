@@ -233,12 +233,14 @@ def export(days=14):
     except Exception as error:          # esports tables must never stop the build
         print("Esports tables failed:", error)
     import cdl_seed
-    es = tables.setdefault("Call of Duty", cdl_seed.table(logos))
-    es["groups"] = {**cdl_seed.table(logos)["groups"], **es["groups"]}
+    season = cdl_seed.table(db, logos)
+    es = tables.setdefault("Call of Duty", {**season, "groups": {}})
+    es["groups"] = {**season["groups"], **es["groups"]}
+    standing = cdl_seed.ranks(db)
     for g in games:
         if g.get("l") == "Call of Duty":
             for side in ("h", "a"):
-                g[side]["rank"] = cdl_seed.SEED.get(g[side]["n"], (None,))[0]
+                g[side]["rank"] = standing.get(g[side]["n"], (None,))[0]
     db.commit()
     db.close()
     (HERE / "site" / "upcoming.json").write_text(json.dumps({"today": first, "updated": w.clock(now.strftime("%H:%M")), "golf": golf, "standings": tables, "leagueLogos": crests, "games": games}))
