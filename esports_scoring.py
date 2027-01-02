@@ -81,6 +81,11 @@ def score_match(team1, team2, text):
         best_of = 0
     score += BEST_OF_BONUS.get(best_of, 0)
 
+    import cdl_seed
+    note_extra = ""
+    if "call of duty" in (info.get("league") or "").lower():
+        change, note_extra = cdl_seed.bonus(team1, team2)
+        score += change
     league, serie = info.get("league", ""), info.get("serie", "")
     if not serie or serie.lower() in league.lower():
         where = league
@@ -89,7 +94,7 @@ def score_match(team1, team2, text):
     else:
         where = f"{league} {serie}".strip()
     where = dedupe_words(where)
-    parts = [where, round_label, f"Best of {best_of}" if best_of > 1 else ""]
+    parts = [where, round_label, f"Best of {best_of}" if best_of > 1 else "", note_extra]
     reason = f"{team1} vs {team2}"
     note = " \u00B7 ".join(p for p in parts if p)
     if note:
