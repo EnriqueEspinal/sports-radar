@@ -33,14 +33,38 @@ def standings(db, logos, old):
         add(db, out, rule["label"], [[a, b, n] for a, b, w, n in rule["zones"]], "winloss", logos, old)
     return out
 
+def stat_changes(db, label):
+    """Each team's stats, and what its latest game changed (shown for 36 hours)."""
+    db.execute("CREATE TABLE IF NOT EXISTS stat_now (league TEXT, team TEXT, stats TEXT, prev TEXT, changed TEXT, PRIMARY KEY (league, team))")
+    try:
+        rows = db.execute("SELECT team, stats FROM standing_stats WHERE league = ?", (label,)).fetchall()
+    except sqlite3.OperationalError:
+        return {}
+    now, out = datetime.now(TZ), {}
+    for team, text in rows:
+        new = json.loads(text)
+        row = db.execute("SELECT stats, prev, changed FROM stat_now WHERE league = ? AND team = ?", (label, team)).fetchone()
+        stats, prev, changed = row or (text, "", "")
+        games = lambda d: sum(d.get(k) or 0 for k in ("wins", "losses", "ties", "otLosses"))
+        if row and games(new) > games(json.loads(stats)):
+            prev, changed = stats, now.isoformat()
+        db.execute("INSERT OR REPLACE INTO stat_now VALUES (?,?,?,?,?)", (label, team, text, prev, changed))
+        delta = None
+        if prev and changed > (now - timedelta(hours=36)).isoformat():
+            before = json.loads(prev)
+            delta = {k: round((v or 0) - (before.get(k) or 0), 3) for k, v in new.items() if isinstance(v, (int, float))}
+        out[team] = (new, delta)
+    return out
+
 def add(db, out, label, zones, kind, logos, old):
+    stats = stat_changes(db, label)
     groups, asof = {}, ""
     for group, rank, team, gp, wins, points, updated in db.execute(
             "SELECT group_name, team_rank, team_name, games_played, wins, points, last_updated "
             "FROM standings WHERE league_name = ? ORDER BY group_name, team_rank", (label,)):
         before = old.get((label, team))
         groups.setdefault(group, []).append([rank, team, gp, int(wins or 0), int(points or 0),
-                                             before - rank if before else 0, logos.get((label, team), ("",))[0]])
+                                             before - rank if before else 0, logos.get((label, team), ("",))[0], *stats.get(team, (None, None))])
         asof = max(asof, (updated or "")[:10])
     if groups:
         out[label] = {"kind": kind, "zones": zones, "asof": asof, "groups": groups}
