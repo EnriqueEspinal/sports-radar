@@ -130,6 +130,8 @@ def save_match(cursor, label, match, window_end, skipped=None):
             cursor.execute("INSERT OR REPLACE INTO team_logos VALUES (?,?,?,?)",
                            (label, info.get("name"), info["image_url"], info.get("acronym")))
     league = match.get("league") or {}
+    if league.get("image_url"):          # the league's own logo (blank team name)
+        cursor.execute("INSERT OR REPLACE INTO team_logos VALUES (?,?,?,?)", (label, "", league["image_url"], ""))
     cursor.execute(
         """
         INSERT OR REPLACE INTO upcoming_events (
