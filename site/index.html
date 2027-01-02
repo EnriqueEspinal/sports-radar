@@ -29,12 +29,16 @@ img{object-fit:contain;flex:none}.lg{width:46px;height:46px;display:grid;place-i
 .pts{margin-left:auto;font-size:16px}.lost{opacity:.55}
 .eq{color:#60a5fa;font-size:13px;font-weight:800}
 .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 3px #ff3b3033;animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.35}}.clk{display:block;margin-top:3px;color:var(--text);font-weight:700}
+.meter{width:64px;height:38px;display:block;margin:auto}.meter path{fill:none;stroke-width:6;stroke-linecap:round}.meter .track{stroke:var(--line)}.meter .fill{stroke:var(--muted)}.hot .meter .fill{stroke:var(--hot)}.warm .meter .fill{stroke:var(--warm)}.meter text{fill:currentColor;font:800 19px system-ui;text-anchor:middle}
+.key{padding:12px 14px;font-size:13px}.key p{margin:8px 0 0;color:var(--muted)}.key p b{color:var(--text)}.key i{font-style:normal}
+td small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}td small.up{color:#4ade80}td small.dn{color:var(--hot)}td small.mid{color:var(--warm)}
+.res{font-size:10px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:6px;background:var(--line)}.res.W{background:#4ade80;color:#06210f}.res.L{background:var(--hot);color:#2a0704}.res.OTL{background:var(--warm);color:#2a1b00}
 .why{grid-column:2/4;color:var(--muted);font-size:12px}
 .sc{text-align:center;font-weight:800;font-size:19px}.sc span{display:block;font-size:10.5px;line-height:1.2;margin-top:2px}.story{color:var(--text);font-style:italic}
 .hot .sc{color:var(--hot)}.warm .sc{color:var(--warm)}
 .top{border:1px solid var(--hot);background:linear-gradient(135deg,#2a1719,var(--card))}.top>b{display:block;padding:10px 12px 0;color:var(--hot);font-size:12px}
 .more{margin:12px auto}
-table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:8px 4px;border-top:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:8px 3px;border-top:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:11px}
 td:nth-child(2),th:nth-child(2){text-align:left}td:first-child{width:30px;border-left:3px solid transparent}
 .z0 td:first-child{border-left-color:var(--accent)}.z1 td:first-child{border-left-color:var(--warm)}.z2 td:first-child{border-left-color:#8b7cf6}.z3 td:first-child{border-left-color:var(--hot)}
 footer{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;background:#222b39ee;backdrop-filter:blur(12px)}
@@ -60,9 +64,11 @@ let D,day=null,pick="All",all=false;
 const team=(t,pts,lost)=>`<div class="tm ${lost?"lost":""}">${img(t.logo)||`<span class="ph">${esc(t.n[0])}</span>`}<span>${t.rank?`<span class="rk">#${t.rank}</span>${move(t.move)} `:""}${esc(t.n)}</span>${pts!=null?`<b class="pts">${esc(pts)}</b>`:""}</div>`;
 const level=s=>s>=75?["hot","MUST"]:s>=55?["warm","WATCH"]:["",""];
 const row=(g,showDay)=>{const[c,w]=level(g.s),a=g.vs?g.h:g.a,b=g.vs?g.a:g.h;
- const {tag,story}=tagline(g),on=g.st!=="upcoming",[hs,as]=on&&g.sc||[],pa=g.vs?hs:as,pb=g.vs?as:hs,done=g.st==="final"&&pa!=null;return`<div class="g ${c}"><div class="time">${showDay?date(g.d,{weekday:"short",day:"numeric"})+"<br>":""}${g.st==="live"?`<span class="rec" aria-label="Live"></span><span class="clk">${g.clk||""}</span>`:g.st==="final"?"Final":clock(g.time)}</div><div>${team(a,pa,done&&+pa<+pb)}${team(b,pb,done&&+pb<+pa)}</div><div class="sc">${g.s}<span>${esc(tag)}</span></div>${story?`<div class="why story">📜 ${esc(story)}</div>`:""}${g.why?`<div class="why">${esc(g.why)}</div>`:""}</div>`};
+ const {tag,story}=tagline(g),on=g.st!=="upcoming",[hs,as]=on&&g.sc||[],pa=g.vs?hs:as,pb=g.vs?as:hs,done=g.st==="final"&&pa!=null;return`<div class="g ${c}"><div class="time">${showDay?date(g.d,{weekday:"short",day:"numeric"})+"<br>":""}${g.st==="live"?`<span class="rec" aria-label="Live"></span><span class="clk">${g.clk||""}</span>`:g.st==="final"?"Final":clock(g.time)}</div><div>${team(a,pa,done&&+pa<+pb)}${team(b,pb,done&&+pb<+pa)}</div><div class="sc">${meter(g.s)}<span>${esc(tag)}</span></div>${story?`<div class="why story">📜 ${esc(story)}</div>`:""}${g.why?`<div class="why">${esc(g.why)}</div>`:""}</div>`};
 const block=(l,body)=>`<div class="block"><a class="lh" style="--c:${HUE[l]||"#456"}" href="#l/${encodeURIComponent(l)}">${lg(l)}<div><b>${esc(l)}</b><div class="sub">${info(l)[1]}</div></div><span class="sub">›</span></a>${body}</div>`;
-const golfCard=e=>`<div class="g ${level(e.s)[0]}"><div class="time">${e.start?date(e.start,{month:"short",day:"numeric"}):"Now"}</div><div><b>${esc(e.name)}</b><div class="sub">${esc([e.tag,e.status].filter(Boolean).join(" · "))}</div></div><div class="sc">${e.s}<span>${e.s>=90?"Legends Week":e.s>=70?"Big Stage":""}</span></div>${(e.rows||[]).map(r=>`<div class="why">${esc(r[0])}  ${esc(r[1])} <b>${esc(r[2])}</b>${move(r[3])}</div>`).join("")}</div>`;
+const meter=s=>`<svg viewBox="0 0 64 38" class="meter" role="img" aria-label="Importance ${s} of 100"><path d="M6 34A26 26 0 0 1 58 34" class="track"/>${s>0?`<path d="M6 34A26 26 0 0 1 58 34" class="fill" pathLength="100" stroke-dasharray="${s} 100"/>`:""}<text x="32" y="33">${s}</text></svg>`;
+const KEY=`<div class="block key"><b>What the score means</b><p>Every game gets 0–100 for how much it matters, on one scale for all sports.</p><p><i style="color:var(--hot)">●</i> <b>75–100 Must-watch:</b> playoff games and big clashes with a lot riding on them.<br><i style="color:var(--warm)">●</i> <b>55–74 Worth watching:</b> real stakes in a race or for a title.<br><i style="color:var(--muted)">●</i> <b>0–54 Regular:</b> less is on the line.</p><p>It weighs how close teams are to the spots that count, how strong they are, the playoff round and how late in the season it is. Esports uses event level, round and match length.</p><p><span class="rk">#4</span> is the team’s rank. <span class="up">▲1</span> moved up, <span class="dn">▼1</span> moved down, <span class="eq">–</span> no change.</p></div>`;
+const golfCard=e=>`<div class="g ${level(e.s)[0]}"><div class="time">${e.start?date(e.start,{month:"short",day:"numeric"}):"Now"}</div><div><b>${esc(e.name)}</b><div class="sub">${esc([e.tag,e.status].filter(Boolean).join(" · "))}</div></div><div class="sc">${meter(e.s)}<span>${e.s>=90?"Legends Week":e.s>=70?"Big Stage":""}</span></div>${(e.rows||[]).map(r=>`<div class="why">${esc(r[0])}  ${esc(r[1])} <b>${esc(r[2])}</b>${move(r[3])}</div>`).join("")}</div>`;
 
 // wording for the game clock in each sport
 function gameClock(l,st){
@@ -109,11 +115,27 @@ function games(){
 function leagues(){
  return["",Object.keys(L).map(l=>{const n=l==="Golf"?D.golf.length:D.games.filter(g=>g.l===l).length;return block(l,`<div class="why" style="padding:6px 12px">${n?n+(l==="Golf"?" tournaments":" games")+" in the next 2 weeks":"Nothing scheduled in the next 2 weeks"}</div>`)}).join("")];
 }
+// [heading, stat, how a rise reads: 1 good, -1 bad, 0 neutral]
+const W=["W","wins",1],LS=["L","losses",-1],GP=["GP","gamesPlayed",0],PTS=["PTS","points",1],PCT=["PCT","winPercent",1],GB=["GB","gamesBehind",-1];
+const SOCCER=[GP,W,["D","ties",0],LS,["GD","pointDifferential",1],PTS];
+const COLS={"NFL":[W,LS,["T","ties",0],PCT],"NBA":[W,LS,PCT,GB],"MLB":[W,LS,PCT,GB],"World Baseball Classic":[W,LS,PCT],"NHL":[GP,W,LS,["OTL","otLosses",0],PTS],"MLS":SOCCER,"Premier League":SOCCER,"Champions League":SOCCER,"World Cup":SOCCER,"Gold Cup":SOCCER,"Concacaf Champions Cup":SOCCER};
+const value=(key,v)=>v==null?"–":key==="winPercent"?v.toFixed(3).replace(/^0/,""):key==="gamesBehind"?(v?+v.toFixed(1):"–"):key==="pointDifferential"&&v>0?"+"+v:Math.round(v);
+function cell([,key,good],stats,delta){
+ const d=delta?.[key];let mark="";
+ if(d){const text=key==="winPercent"?(d>0?"+":"−")+Math.abs(d).toFixed(3).replace(/^0/,""):(d>0?"+":"−")+ +Math.abs(d).toFixed(1);
+  mark=`<small class="${key==="otLosses"?"mid":good===0?"":d*good>0?"up":"dn"}">${text}</small>`}
+ return`<td>${value(key,stats[key])}${mark}</td>`;
+}
+const result=d=>!d?"":[["wins","W"],["otLosses","OTL"],["losses","L"],["ties","D"]].filter(([k])=>d[k]>0).slice(0,1).map(([,t])=>`<span class="res ${t}">${t}</span>`).join("");
 function league(l){
  if(l==="Golf")return["",block(l,D.golf.map(golfCard).join("")||'<div class="g">No tournaments in the next 2 weeks.</div>')];
  const t=D.standings?.[l];let table='<p class="sub">No standings available for this league yet.</p>';
  if(t){const poll=t.kind==="poll",pts=t.kind==="points";
-  table=Object.entries(t.groups).map(([name,rows])=>`<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${poll?"":`<th>GP</th><th>W</th><th>${pts?"PTS":"L"}</th>`}</tr>${rows.map(r=>{const z=t.zones.findIndex(z=>r[0]>=z[0]&&r[0]<=z[1]);return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}</span></div></td>${poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`).join("")+
+  table=Object.entries(t.groups).map(([name,rows])=>{
+   const cols=!poll&&rows[0]?.[7]?COLS[l]:null,heads=poll?[]:cols?cols.map(c=>c[0]):["GP","W",pts?"PTS":"L"];
+   return`<div class="block"><div class="lh"><b>${esc(name)}</b></div><table><tr><th>#</th><th>TEAM</th>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>{
+    const z=t.zones.findIndex(z=>r[0]>=z[0]&&r[0]<=z[1]);
+    return`<tr class="${z<0?"":"z"+z%4}"><td>${r[0]}</td><td><div class="tm">${img(r[6])}<span>${esc(r[1])}${move(r[5])}${result(r[8])}</span></div></td>${cols?cols.map(c=>cell(c,r[7]||{},r[8])).join(""):poll?"":`<td>${r[2]}</td><td>${r[3]}</td><td>${pts?r[4]:r[2]-r[3]}</td>`}</tr>`}).join("")}</table></div>`}).join("")+
   `<p class="sub">${t.zones.map((z,i)=>`<b style="color:${["var(--accent)","var(--warm)","#8b7cf6","var(--hot)"][i%4]}">▍</b>${esc(z[2])} (${z[0]}–${z[1]})`).join(" &nbsp; ")}<br>Coloured spots are what raises a game’s score.${t.asof?" Table as of "+esc(t.asof)+".":""}</p>`}
  const next=D.games.filter(g=>g.l===l&&g.st!=="final"&&g.d>=D.today).sort((a,b)=>b.s-a.s).slice(0,5);
  return["",(next.length?block(l,next.map(g=>row(g,true)).join("")):"")+table];
@@ -124,7 +146,7 @@ function draw(){
  const[top,body]=name?league(name):view==="golf"?league("Golf"):view==="leagues"?leagues():games();
  const y=$("head").querySelector(".strip")?.scrollLeft||0;
  $("head").innerHTML=`<h1>${name?'<a href="#leagues">‹</a>'+lg(name)+esc(name):view==="leagues"?"Leagues":view==="golf"?"Golf":"Sports Radar"}<small>${name?info(name)[1]:"Updated "+esc(D.updated)}</small></h1>${top}`;
- $("main").innerHTML=body;
+ $("main").innerHTML=body+KEY;
  if($("head").querySelector(".strip"))$("head").querySelector(".strip").scrollLeft=y;
  $("nav").innerHTML=[["","◎","Radar","games"],["leagues","🏆","Leagues","leagues"],...(D.golf.length?[["golf","⛳","Golf","golf"]]:[])].map(([h,i,t,v])=>`<a href="#${h}" class="${v===view?"on":""}"><b>${i}</b>${t}</a>`).join("");
 }
