@@ -29,7 +29,7 @@ GAMES = {
     "RL":  {"label": "Rocket League", "paths": ["rl", "rocket-league"]},
 }
 
-KEEP_TIERS = {"s", "a"}           # add "b" for more events; matches with no tier info are kept
+KEEP_TIERS = {"s", "a", "b", "c", "d"}           # add "b" for more events; matches with no tier info are kept
 DAYS_AHEAD = 14
 MAX_PAGES = 6                     # 100 matches per page; the free plan allows 1,000 requests/hour
 
