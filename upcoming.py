@@ -105,7 +105,8 @@ def export(days=14):
         elif g["st"] == "final":
             saved = db.execute("SELECT hr, ar FROM game_ranks WHERE league=? AND day=? AND home=? AND away=?", key).fetchone()
             for t, before in zip((g["h"], g["a"]), saved or (None, None)):
-                t["move"] = before - t["rank"] if before and t["rank"] else None
+                if before and t["rank"]:
+                    t["move"] = before - t["rank"]
     db.commit()
     try:
         for tour, name, start, score, label in db.execute(
