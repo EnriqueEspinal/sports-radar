@@ -1,6 +1,6 @@
 // Sports Radar widget for Scriptable.
 // Widget "Parameter": the page number (1, 2, 3...). Add ",rows" to cap the games per page, e.g. "1,5".
-const SITE = "https://enriqueespinal.github.io/sports-radar/";
+const SITE = "https://enriqueespinal.github.io/The-Gauntlet/";
 const data = await new Request(SITE + "upcoming.json?t=" + Date.now()).loadJSON();
 
 const family = config.widgetFamily || "large";
