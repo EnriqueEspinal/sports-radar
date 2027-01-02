@@ -155,6 +155,13 @@ def main():
     connection = sqlite3.connect(DATABASE)
     cursor = connection.cursor()
     ensure_tables(cursor)
+    if not all(cfg["league_id"] for cfg in VNL_LEAGUES.values()):
+        for lg in api("leagues", search="Nations League") or []:
+            name = (lg.get("name") or "").lower()
+            if name.startswith("nations league"):
+                key = "VNL_W" if "women" in name else "VNL_M"
+                VNL_LEAGUES[key]["league_id"] = VNL_LEAGUES[key]["league_id"] or lg.get("id")
+                print(f"  {key}: using league {lg.get('id')} ({lg.get('name')})")
     for key, cfg in VNL_LEAGUES.items():
         if not cfg["league_id"]:
             print(f"{key}: no league_id set yet - run test_vnl.py and fill it in at the top of vnl_collector.py")
