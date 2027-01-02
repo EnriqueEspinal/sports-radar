@@ -83,9 +83,10 @@ def export(days=14):
         before = old.get((league, name))
         logo, abbr = logos.get((league, name), ("", ""))
         return {"logo": logo or "", "abbr": abbr or "", "n": name, "rank": rank, "group": group if group != league else "",
-                "move": before - rank if before and rank else 0}
+                "move": before - rank if before and rank else (0 if rank else None)}
 
     games = []
+    db.execute("CREATE TABLE IF NOT EXISTS game_ranks (league TEXT, day TEXT, home TEXT, away TEXT, hr INTEGER, ar INTEGER, PRIMARY KEY (league, day, home, away))")
     for league, date, time, home, away, score, reason, provider, status in db.execute(
             "SELECT league_name, event_date, MIN(event_time), home_team, away_team, MAX(importance_score), "
             "MAX(importance_reason), MAX(provider), MAX(event_status) FROM upcoming_events WHERE event_date BETWEEN ? AND ? "
@@ -96,6 +97,16 @@ def export(days=14):
                       "sc": list(scores.get((league, date, home, away), (None, None))[:2]), "h": team(league, home, reason), "a": team(league, away, reason)})
     golf = w.golf_today()          # in progress or just finished, with leaderboard and movement
     shown = {g["name"] for g in golf}
+    # save ranks before each game; after the final, the arrow compares against them
+    for g in games:
+        key = (g["l"], g["d"], g["h"]["n"], g["a"]["n"])
+        if g["st"] == "upcoming":
+            db.execute("INSERT OR REPLACE INTO game_ranks VALUES (?,?,?,?,?,?)", (*key, g["h"]["rank"], g["a"]["rank"]))
+        elif g["st"] == "final":
+            saved = db.execute("SELECT hr, ar FROM game_ranks WHERE league=? AND day=? AND home=? AND away=?", key).fetchone()
+            for t, before in zip((g["h"], g["a"]), saved or (None, None)):
+                t["move"] = before - t["rank"] if before and t["rank"] else None
+    db.commit()
     try:
         for tour, name, start, score, label in db.execute(
                 "SELECT tour, name, start_date, importance_score, importance_reason FROM golf_events "
