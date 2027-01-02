@@ -1,4 +1,5 @@
 import csv
+import json
 import re
 import sqlite3
 import unicodedata
@@ -122,6 +123,7 @@ def stat_map(entry):
 
 
 def setup_tables(cursor):
+    cursor.execute("CREATE TABLE IF NOT EXISTS standing_stats (league TEXT, team TEXT, stats TEXT, PRIMARY KEY (league, team))")
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS standings (
             league_name TEXT, group_name TEXT, team_name TEXT,
@@ -177,6 +179,7 @@ def collect_standings(cursor, key):
             if not name:
                 continue
             stats = stat_map(entry)
+            cursor.execute("INSERT OR REPLACE INTO standing_stats VALUES (?,?,?)", (label, name, json.dumps(stats)))
             wins = stats.get("wins") or 0
             gp = stats.get("gamesPlayed") or (
                 wins + (stats.get("losses") or 0) + (stats.get("ties") or 0)
@@ -192,6 +195,10 @@ def collect_standings(cursor, key):
             rows.append((sort_value, wins, name, gp, points))
 
         rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
+        if path in ("soccer/eng.1", "soccer/uefa.champions"):
+            goals = {(e.get("team") or {}).get("displayName"): stat_map(e) for e in entries}
+            rows.sort(key=lambda r: (r[0], goals[r[2]].get("pointDifferential") or 0,
+                                     goals[r[2]].get("pointsFor") or 0), reverse=True)
 
         for rank, (_, wins, name, gp, points) in enumerate(rows, start=1):
             cursor.execute(
@@ -569,6 +576,7 @@ def collect_tournament_standings(cursor, key):
             if not name:
                 continue
             stats = stat_map(entry)
+            cursor.execute("INSERT OR REPLACE INTO standing_stats VALUES (?,?,?)", (label, name, json.dumps(stats)))
             wins = stats.get("wins") or 0
             gp = stats.get("gamesPlayed") or 0
             points = stats.get("points") or 0
