@@ -186,5 +186,10 @@ def export(days=14):
         pass
     tables = standings(db, logos, old)
     crests = league_logos(db, logos)
+    try:
+        import esports_standings
+        tables.update(esports_standings.collect(db))
+    except Exception as error:          # esports tables must never stop the build
+        print("Esports tables failed:", error)
     db.close()
     (HERE / "site" / "upcoming.json").write_text(json.dumps({"today": first, "updated": w.clock(now.strftime("%H:%M")), "golf": golf, "standings": tables, "leagueLogos": crests, "games": games}))
